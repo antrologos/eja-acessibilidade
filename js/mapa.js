@@ -28,6 +28,10 @@
         var EJA = window.EJA;
         var el = EJA.el;
         var M = EJA.mapa = {};
+        // Tela estreita (celular): a lista de mapas de fundo fica fechada no
+        // botão de camadas e a legenda do mapa grande abre recolhida, para
+        // não cobrir o mapa
+        var ESTREITA = window.matchMedia("(max-width: 640px)");
 
         // 1. Contornos ---------------------------------------------------------
         function decodificar(feicao) {
@@ -210,7 +214,7 @@
                 })).addTo(map);
                 base.limites = base.ufs.getBounds();
                 map.fitBounds(base.limites, {padding: [12, 12]});
-                M.mapasDeFundo(base, opc.camadasAbertas === true);
+                M.mapasDeFundo(base, opc.camadasAbertas === true && !ESTREITA.matches);
                 return base;
         };
 
@@ -672,11 +676,25 @@
                 P.telaEsc = new CamadaTela({pane: "escolas", desenhar: desenharEscolas});
                 P.telaCel.addTo(map);
                 P.telaEsc.addTo(map);
-                // A legenda fica dentro do mapa, no canto inferior esquerdo
+                // A legenda fica dentro do mapa, no canto inferior esquerdo.
+                // O botão "Legenda" (visível só em tela estreita) a abre e
+                // recolhe; em tela estreita, ela começa recolhida
                 var Legenda = L.Control.extend({
                         options: {position: "bottomleft"},
                         onAdd: function () {
                                 var d = L.DomUtil.create("div", "mapa-legenda");
+                                var bt = L.DomUtil.create("button", "leg-alternar", d);
+                                bt.type = "button";
+                                bt.textContent = "Legenda";
+                                P.legendaCorpo = L.DomUtil.create("div", "leg-corpo", d);
+                                function marcar(recolher) {
+                                        d.classList.toggle("recolhida", recolher);
+                                        bt.setAttribute("aria-expanded", recolher ? "false" : "true");
+                                }
+                                marcar(ESTREITA.matches);
+                                L.DomEvent.on(bt, "click", function () {
+                                        marcar(!d.classList.contains("recolhida"));
+                                });
                                 L.DomEvent.disableClickPropagation(d);
                                 L.DomEvent.disableScrollPropagation(d);
                                 return d;
@@ -771,7 +789,7 @@
                 var m = EJA.MEDIDAS[P.medida];
                 var comCel = P.modoCel;
                 var pintura = P.pintura;
-                var leg = EJA.limpar(P.legenda.getContainer());
+                var leg = EJA.limpar(P.legendaCorpo);
                 var partes = [EJA.contextoMedida(P.medida, o)];
                 if (m.anos && m.anos.indexOf(o.ano) < 0) {
                         partes.push("sem dado em " + o.ano + " (há em " + m.anos.join(" e ") + ")");

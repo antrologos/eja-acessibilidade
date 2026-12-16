@@ -1027,6 +1027,9 @@ th[aria-sort="descending"] button.ordenar::after {
         overflow-y: auto;
         box-shadow: var(--sombra);
 }
+.leg-alternar {
+        display: none;
+}
 .leg-titulo {
         font-weight: 700;
         font-size: 0.86rem;
@@ -1351,6 +1354,7 @@ th[aria-sort="descending"] button.ordenar::after {
                 grid-template-columns: minmax(0, 1fr);
         }
         .mapa-info {
+                height: auto;
                 min-height: 0;
                 max-height: none;
         }
@@ -1369,7 +1373,40 @@ th[aria-sort="descending"] button.ordenar::after {
                 font-size: 2.6rem;
         }
         .mapa-grande {
-                min-height: 420px;
+                height: 68vh;
+                min-height: 380px;
+        }
+        /* No celular, a legenda do mapa grande vira um botão que abre e
+           recolhe, e ocupa no máximo metade da altura do mapa */
+        .mapa-legenda {
+                max-width: calc(100vw - 96px);
+                max-height: 46vh;
+                padding: 0;
+        }
+        .mapa-legenda .leg-corpo {
+                padding: 2px 10px 8px;
+        }
+        .leg-alternar {
+                display: block;
+                width: 100%;
+                min-height: 40px;
+                padding: 6px 12px;
+                border: 0;
+                background: transparent;
+                color: var(--texto, #2b2b2b);
+                font: inherit;
+                font-weight: 700;
+                text-align: left;
+                cursor: pointer;
+        }
+        .leg-alternar::after {
+                content: " \25B4";
+        }
+        .mapa-legenda.recolhida .leg-alternar::after {
+                content: " \25BE";
+        }
+        .mapa-legenda.recolhida .leg-corpo {
+                display: none;
         }
         .topo {
                 position: static;
