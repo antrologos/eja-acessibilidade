@@ -149,7 +149,7 @@
                 <h1 id="t-sobre">Sobre os dados</h1>
                 <p class="lead">Esta página explica, sem fórmulas, de onde vêm os dados, como as medidas foram construídas, como a caminhada chega à escola e o que os resultados não dizem.</p>
 
-                <p>Lugares no site: <span id="sobre-ufs"></span>. Pontos de residência (hexágonos com população): <span id="sobre-origens"></span>. É uma <strong>versão preliminar</strong>: os números podem mudar com as decisões de método ainda em aberto. As notas metodológicas, em PDF, detalham cada método.</p>
+                <p>Lugares no site: <span id="sobre-ufs"></span>. Pontos de residência (hexágonos com população): <span id="sobre-origens"></span>. É uma <strong>versão preliminar</strong>, sujeita a revisão. As notas metodológicas, em PDF, detalham cada método.</p>
 
                 <h2>A pergunta</h2>
                 <p>A oferta de Educação de Jovens e Adultos (EJA) só se converte em acesso quando há escola com a modalidade ao alcance de quem a demanda. O relatório principal desta pesquisa comparou, em cada município, a demanda potencial por EJA com as matrículas; aqui, o estudo desce ao interior dos municípios e pergunta a que tempo de caminhada a demanda está da escola com EJA mais próxima, como esse tempo mudou de 2010 a 2025 e, onde a escola com EJA está longe, por quê.</p>
@@ -183,9 +183,9 @@
                         <dt>Situação do domicílio</dt>
                         <dd>Urbana ou rural, a do setor censitário com mais moradores no hexágono, no Censo do ano (2010 em 2010; 2022 em 2022 e 2025).</dd>
                         <dt>Lugares</dt>
-                        <dd>Município de residência, região geográfica imediata, concentração urbana do IBGE (quando o município pertence a uma), unidade da federação, grande região e, com as 27 unidades da federação, o Brasil. A escola mais próxima pode ficar no município vizinho ou noutra unidade da federação: o cálculo considera as escolas a até 10 km da divisa. Os medianos do Brasil e das grandes regiões são calculados com todas as células, e não somados das unidades da federação.</dd>
+                        <dd>Município de residência, região geográfica imediata, concentração urbana do IBGE (quando o município pertence a uma), unidade da federação, grande região e, com as 27 unidades da federação, o Brasil. A escola mais próxima pode ficar no município vizinho ou noutra unidade da federação: o cálculo considera as escolas a até 10 km da divisa. Os medianos do Brasil e das grandes regiões são calculados com todos os hexágonos, e não somados das unidades da federação.</dd>
                         <dt>Sensibilidades</dt>
-                        <dd>A parte a até 30 minutos também é publicada a 3,0 km/h (a velocidade das pessoas idosas) e a 4,8 km/h (a confortável dos adultos), com o trecho da residência até a via em linha reta a 3,6 km/h (a regra anterior) e só com a demanda na malha viária; o acesso fluvial, com o rio navegável a até 500 m e com qualquer linha de rio a até 1 km.</dd>
+                        <dd>A parte a até 30 minutos também é publicada a 3,0 km/h (a velocidade das pessoas idosas) e a 4,8 km/h (a confortável dos adultos), com toda residência com via a até 1,6 km ligada a ela em linha reta a 3,6 km/h, sem o atrito da cobertura do solo (a ligação em linha reta), e só com a demanda na malha viária; a categoria longe de via mapeada, perto de rio, com a rede de barco a até 500 m e com qualquer linha de rio a até 1 km.</dd>
                 </dl>
 
                 <h2>Como a caminhada chega à escola</h2>
@@ -206,7 +206,7 @@
                 <h2>Os diagnósticos, por unidade da federação</h2>
                 <div id="sobre-filtro" class="controles"></div>
                 <h3>O acesso à malha viária</h3>
-                <p>Demanda potencial do Censo 2022, na situação do domicílio escolhida. A distância mediana até a via é a das células na malha, sem peso; os minutos do atrito são os que a cobertura do solo acrescenta, em média, ao trecho até a via.</p>
+                <p>Demanda potencial do Censo 2022, na situação do domicílio escolhida. A distância mediana até a via é a dos hexágonos na malha, sem peso; os minutos do atrito são os que a cobertura do solo acrescenta, em média, ao trecho até a via.</p>
                 <div id="sobre-diag"></div>
                 <h3>Longe de via mapeada, perto de rio, e o acesso fluvial</h3>
                 <p>Todas as etapas, áreas urbana e rural. A distância é a da rede de barco, até o porto mais próximo; sem porto alcançável (entre barragens, por exemplo), a demanda fica sem distância. Só a demanda com prova de uso de barco tem acesso fluvial.</p>

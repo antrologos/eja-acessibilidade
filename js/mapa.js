@@ -862,7 +862,7 @@
                 var z = P.base.map.getZoom();
                 var vis = regioesNaTela();
                 if (!celulasVisiveis()) {
-                        estado("Aproxime o mapa (zoom) para ver as células e as escolas: elas aparecem quando há poucas regiões imediatas na tela.");
+                        estado("Aproxime o mapa (zoom) para ver os hexágonos e as escolas: eles aparecem quando há poucas regiões imediatas na tela.");
                         P.telaCel.redesenhar();
                         P.telaEsc.redesenhar();
                         return;
@@ -1162,7 +1162,7 @@
                                                    "resolução 10 (lado de cerca de 76 m)") + ", área " +
                                 (rural(f, ano) ? "rural" : "urbana") + " · " + r.mun.nome[c.m[k]],
                         linhas: linhas,
-                        nota: "Tempo por ano: " + outros + ". A demanda da célula é estimada: a da área de ponderação repartida pelas características dos setores censitários."
+                        nota: "Tempo por ano: " + outros + ". A demanda do hexágono é estimada: a da área de ponderação repartida pelas características dos setores censitários."
                 };
         }
         function dicaEscola(r, k) {
@@ -1216,7 +1216,7 @@
                 a.appendChild(EJA.busca(function (l) {
                         focar(l);
                 }, "Buscar e aproximar"));
-                a.appendChild(el("p", {classe: "nota", texto: "Com o mapa aproximado, marque as camadas para ver as células de origem, coloridas pelo tempo a pé até a escola com EJA mais próxima ou pelo acesso à malha viária, e as escolas."}));
+                a.appendChild(el("p", {classe: "nota", texto: "Com o mapa aproximado, marque as camadas para ver os hexágonos de origem, coloridos pelo tempo a pé até a escola com EJA mais próxima ou pelo acesso à malha viária, e as escolas."}));
         }
         // O realce do lugar escolhido: o contorno dele (município, região
         // imediata, UF), os das UFs da grande região ou do Brasil, ou os dos

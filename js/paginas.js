@@ -529,7 +529,7 @@
                                 });
                                 return {rotulo: s[1], valores: v};
                         }),
-                        nota: "3,0 km/h: a velocidade das pessoas idosas (o mesmo que 25 minutos a 3,6 km/h); 4,8 km/h: a velocidade confortável dos adultos (40 minutos a 3,6 km/h). Linha reta: o trecho da residência até a via a 3,6 km/h, sem o atrito da cobertura do solo. Só a malha: a parte da demanda que está na malha viária e a até 30 minutos."
+                        nota: "3,0 km/h: a velocidade das pessoas idosas (o mesmo que 25 minutos a 3,6 km/h); 4,8 km/h: a velocidade confortável dos adultos (40 minutos a 3,6 km/h). Linha reta: toda residência com via a até 1,6 km chega a ela em linha reta a 3,6 km/h, sem o atrito da cobertura do solo. Só a malha: a parte da demanda que está na malha viária e a até 30 minutos."
                 });
 
                 // h. Acesso à malha viária e acesso fluvial
