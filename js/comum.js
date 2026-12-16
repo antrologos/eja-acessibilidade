@@ -475,7 +475,7 @@
                 p_fluvial_qualquer: {nome: "Longe de via mapeada, perto de rio: qualquer rio a até 1 km",
                                      grupo: "Sensibilidade", tipo: "prop",
                                      escala: "parte",
-                                     nota: "a categoria longe de via mapeada e perto de rio (com e sem prova de uso de barco) com qualquer linha de rio do OpenStreetMap a até 1 km, navegável ou não (o limite superior da categoria); base: toda a demanda"},
+                                     nota: "a categoria longe de via mapeada e perto de rio (com e sem prova de uso de barco) com qualquer linha de rio do OpenStreetMap a até 1 km, navegável ou não, no lugar da rede de barco (que inclui também as linhas de barco e a água larga); base: toda a demanda"},
                 taxa: {nome: "Taxa de atendimento (todas as mediações)",
                        grupo: "Oferta", tipo: "prop", escala: "taxa",
                        oferta: true,
