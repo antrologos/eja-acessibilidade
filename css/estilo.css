@@ -1,17 +1,30 @@
 /* =============================================================================
    estilo.css
 
-   A aparência do site. As cores são as dos produtos da Entrega 1 e dos mapas
-   do script 07 (verde-escuro da marca, areia, laranja, terracota, malva); a
-   letra é a Source Sans 3, a mesma dos relatórios, copiada para fontes/ (o
-   site só busca na internet os mapas de fundo opcionais, de ruas e de
-   satélite).
-   Tamanhos de texto que os gráficos medem em js/graficos.js (13 px nos
-   rótulos das linhas, 12 px nos eixos e nos valores): mudar aqui exige mudar
-   lá.
+   O estilo do site, escrito primeiro para o celular (360 px de largura); as
+   regras para telas maiores vêm depois, em blocos @media (min-width: ...).
+
+   Identidade: a mesma do relatório. A letra é a Source Sans 3 (pasta
+   fontes/); as cores são as do cabeçalho do 07_mapas.R e das figuras do
+   relatório: verde para a escola perto, amarelo e laranja para mais longe,
+   terracota para a ausência, azul para o rio, malva para as pessoas.
+
+   Regras de desenho que valem no arquivo inteiro:
+     - texto de leitura com 17 px; notas com 15 px; nada abaixo de 13 px;
+     - todo botão, link de menu e controle tem pelo menos 44 px de altura;
+     - nada passa da largura da tela (sem rolagem horizontal);
+     - o foco do teclado é sempre visível;
+     - as animações só existem para quem não pediu menos movimento.
+
+   Ordem: 1 letra e cores; 2 base; 3 cabeçalho e menu; 4 abertura e busca;
+   5 achados (página inicial); 6 gráficos; 7 mapas; 8 página do lugar;
+   9 página dos rios; 10 fecho e rodapé; 11 telas maiores; 12 movimento;
+   13 listas de escolha, curva e cascata; 14 explorar o mapa; 15 comparar;
+   16 baixar os dados; 17 como se mede (cada uma com as suas telas
+   maiores).
    ============================================================================= */
 
-/* 1. Letra e cores ----------------------------------------------------------- */
+/* 1. Letra e cores ---------------------------------------------------------- */
 @font-face {
         font-family: "Source Sans 3";
         src: url("../fontes/SourceSans3-VF.ttf") format("truetype");
@@ -27,1405 +40,2151 @@
         font-display: swap;
 }
 :root {
+        --letra: "Source Sans 3", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
         --texto: #1e1e1e;
         --texto2: #5c5c5c;
-        --grade: #e6e3dd;
-        --fundo: #faf9f6;
-        --superficie: #ffffff;
-        --marca: #384b3c;
-        --marca-clara: #e9eee9;
-        --destaque: #9d4333;
-        --areia: #f0d685;
-        --borda: #d9d5cc;
-        --foco: #1f5fbf;
-        --raio: 6px;
-        --sombra: 0 1px 2px rgba(30, 30, 30, 0.06), 0 2px 8px rgba(30, 30, 30, 0.04);
+        --linha: #e6e3dd;
+        --linha-forte: #cfc8bd;
+        --fundo: #ffffff;
+        --fundo-alt: #f7f4ef;
+        --trilho: #f1eee9;
+        --malva: #3c3135;
+        --malva-escura: #2a2225;
+        --malva-clara: #9a858e;
+        --verde: #384b3c;
+        --verde-medio: #536857;
+        --amarelo: #f0d685;
+        --laranja: #f0855e;
+        --terracota: #9d4333;
+        --azul: #3c6e8f;
+        --azul-escuro: #1d3a4f;
+        --azul-palido: #eaf1f5;
+        --raio: 12px;
+        --sombra: 0 6px 24px rgba(30, 30, 30, 0.12);
 }
 
 /* 2. Base -------------------------------------------------------------------- */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
         box-sizing: border-box;
+}
+html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+}
+body {
+        margin: 0;
+        font-family: var(--letra);
+        font-size: 1.0625rem;
+        line-height: 1.55;
+        color: var(--texto);
+        background: var(--fundo);
+        overflow-x: clip;
+}
+h1,
+h2,
+h3 {
+        margin: 0;
+        line-height: 1.15;
+        font-weight: 700;
+        text-wrap: balance;
+}
+p {
+        margin: 0 0 0.75rem;
+}
+a {
+        color: inherit;
+        text-underline-offset: 3px;
+}
+button,
+input {
+        font-family: inherit;
+        color: inherit;
+}
+strong {
+        font-weight: 700;
 }
 [hidden] {
         display: none !important;
 }
-html {
-        -webkit-text-size-adjust: 100%;
-}
-body {
-        margin: 0;
-        font-family: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
-        font-size: 16px;
-        line-height: 1.5;
-        color: var(--texto);
-        background: var(--fundo);
-}
-h1, h2, h3, h4 {
-        line-height: 1.2;
-        margin: 0 0 0.4em;
-        font-weight: 700;
-}
-h1 {
-        font-size: 2rem;
-        letter-spacing: -0.01em;
-}
-h2 {
-        font-size: 1.35rem;
-}
-h3 {
-        font-size: 1.1rem;
-}
-h4 {
-        font-size: 1rem;
-}
-p {
-        margin: 0 0 0.8em;
-}
-a {
-        color: var(--marca);
-        text-decoration-thickness: 1px;
-        text-underline-offset: 2px;
-}
-a:hover {
-        color: var(--destaque);
-}
 :focus-visible {
-        outline: 3px solid var(--foco);
+        outline: 3px solid var(--texto);
         outline-offset: 2px;
 }
-h1:focus {
+/* O título recebe o foco ao trocar de página (para o leitor de tela);
+   não precisa de contorno, porque não é um controle */
+h1[tabindex="-1"]:focus,
+h1[tabindex="-1"]:focus-visible {
         outline: none;
-}
-.largura {
-        max-width: 1240px;
-        margin: 0 auto;
-        padding: 0 24px;
-}
-.largura-mapa {
-        max-width: 1480px;
-}
-.lead {
-        font-size: 1.1rem;
-        color: var(--texto2);
-        max-width: 860px;
-}
-.nota {
-        font-size: 0.88rem;
-        color: var(--texto2);
-}
-.aviso {
-        background: #fbf3dc;
-        border-left: 4px solid var(--areia);
-        padding: 10px 14px;
-        border-radius: 4px;
 }
 .so-leitor {
         position: absolute;
         width: 1px;
         height: 1px;
         overflow: hidden;
-        clip: rect(0 0 0 0);
+        clip-path: inset(50%);
         white-space: nowrap;
 }
 .pular {
         position: absolute;
-        left: -9999px;
-        top: 8px;
-        background: var(--superficie);
-        padding: 8px 12px;
+        left: 0.5rem;
+        top: -4rem;
         z-index: 2000;
+        padding: 0.75rem 1rem;
+        background: var(--malva);
+        color: #fff;
+        border-radius: 8px;
 }
 .pular:focus {
-        left: 8px;
+        top: 0.5rem;
+}
+.largura {
+        width: 100%;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 1rem;
+}
+.texto-estreito {
+        max-width: 712px;
+}
+.sobretitulo {
+        margin: 0 0 0.75rem;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--texto2);
+}
+.lead {
+        font-size: 1.125rem;
+        line-height: 1.5;
+}
+.nota {
+        margin: 0.75rem 0 0;
+        font-size: 0.9375rem;
+        line-height: 1.45;
+        color: var(--texto2);
+}
+.botao {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 48px;
+        padding: 0.5rem 1.25rem;
+        border: 2px solid var(--malva);
+        border-radius: 24px;
+        background: var(--malva);
+        color: #fff;
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.2;
+        text-decoration: none;
+        cursor: pointer;
+}
+.botao-claro {
+        background: #fff;
+        color: var(--texto);
+        border-color: var(--texto);
+}
+.botao-pequeno {
+        min-height: 44px;
+        font-size: 0.9375rem;
 }
 
-/* 3. Topo, navegação e rodapé ---------------------------------------------- */
-.topo {
-        background: var(--marca);
+/* Um grupo de botões em que só um fica escolhido (ano, etapa, área) */
+.controles {
+        margin: 0 0 1rem;
+}
+.botoes {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 3px;
+        padding: 3px;
+        border-radius: 10px;
+        background: #ebe7e0;
+}
+.botoes button {
+        min-height: 44px;
+        padding: 0 0.25rem;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.15;
+        cursor: pointer;
+}
+.botoes button[aria-pressed="true"] {
+        background: var(--malva);
         color: #fff;
-        position: sticky;
-        top: 0;
-        z-index: 1100;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+.botoes button:focus-visible {
+        outline-offset: 1px;
+        box-shadow: 0 0 0 2px #fff inset;
+}
+
+/* Os cartões de número (rótulo, valor, apoio) */
+.cartoes {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+}
+.cartoes-4 {
+        grid-template-columns: 1fr 1fr;
+}
+.cartao-numero {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        min-width: 0;
+        padding: 0.9rem 1rem 1rem;
+        border: 1px solid var(--linha);
+        border-radius: var(--raio);
+        background: #fff;
+}
+.cartao-numero .rotulo {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        line-height: 1.25;
+}
+.cartao-numero .valor {
+        font-size: 1.875rem;
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: -0.01em;
+}
+.cartao-numero .apoio {
+        font-size: 0.9375rem;
+        line-height: 1.35;
+        color: var(--texto2);
+}
+
+/* 3. Cabeçalho e menu -------------------------------------------------------- */
+.topo {
+        position: relative;
+        z-index: 950;
+        background: #fff;
+        border-bottom: 1px solid var(--linha);
 }
 .topo-interno {
-        max-width: 1480px;
-        margin: 0 auto;
-        padding: 10px 24px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 16px;
-        flex-wrap: wrap;
+        gap: 0.75rem;
+        max-width: 1280px;
+        height: 56px;
+        margin: 0 auto;
+        padding: 0 1rem;
 }
-.marca-site {
-        color: #fff;
-        text-decoration: none;
+.marca {
         display: flex;
-        flex-direction: column;
+        align-items: center;
+        gap: 0.6rem;
+        min-height: 44px;
+        min-width: 0;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        line-height: 1.15;
+        text-decoration: none;
 }
-.marca-site:hover {
-        color: #fff;
+/* O sinal do site: três barras, do verde (perto) à terracota (longe) */
+.marca-sinal {
+        flex: none;
+        width: 22px;
+        height: 21px;
+        background:
+                linear-gradient(var(--verde), var(--verde)) 0 0 / 100% 5px no-repeat,
+                linear-gradient(var(--amarelo), var(--amarelo)) 0 8px / 68% 5px no-repeat,
+                linear-gradient(var(--terracota), var(--terracota)) 0 16px / 38% 5px no-repeat;
 }
-.marca-titulo {
-        font-weight: 700;
-        font-size: 1.1rem;
+.menu-botao {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 44px;
+        padding: 0 0.8rem;
+        border: 1px solid var(--linha-forte);
+        border-radius: 8px;
+        background: #fff;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        cursor: pointer;
 }
-.marca-sub {
-        font-size: 0.82rem;
-        opacity: 0.85;
+.menu-icone {
+        width: 18px;
+        height: 14px;
+        background:
+                linear-gradient(currentColor, currentColor) 0 0 / 100% 2px no-repeat,
+                linear-gradient(currentColor, currentColor) 0 6px / 100% 2px no-repeat,
+                linear-gradient(currentColor, currentColor) 0 12px / 100% 2px no-repeat;
 }
-nav.principal ul {
+.menu {
+        display: none;
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 56px;
+        background: #fff;
+        border-bottom: 1px solid var(--linha);
+        box-shadow: var(--sombra);
+}
+.menu.aberto {
+        display: block;
+}
+.menu ul {
         list-style: none;
         margin: 0;
-        padding: 0;
+        padding: 0.25rem 1rem 1rem;
+}
+.menu a {
         display: flex;
-        flex-wrap: wrap;
-        gap: 2px;
-}
-nav.principal a {
-        display: block;
-        color: #fff;
+        align-items: center;
+        min-height: 48px;
+        border-bottom: 1px solid var(--linha);
+        font-weight: 600;
         text-decoration: none;
-        padding: 6px 12px;
-        border-radius: 4px;
-        font-weight: 500;
 }
-nav.principal a:hover {
-        background: rgba(255, 255, 255, 0.12);
-}
-nav.principal a[aria-current="page"] {
-        background: #fff;
-        color: var(--marca);
-        font-weight: 700;
-}
-nav.principal a:focus-visible {
-        outline-color: var(--areia);
-}
-main {
-        padding-bottom: 48px;
-}
-.pagina > .largura:first-child,
-.pagina > .largura {
-        padding-top: 28px;
-}
-.rodape {
-        border-top: 1px solid var(--borda);
-        background: var(--superficie);
-        font-size: 0.85rem;
-        color: var(--texto2);
-}
-.rodape .largura {
-        padding: 16px 24px;
-}
-.rodape p {
-        margin: 0;
+.menu a[aria-current="page"] {
+        box-shadow: inset 4px 0 0 var(--malva);
+        padding-left: 0.75rem;
 }
 
-/* 4. Início ------------------------------------------------------------------ */
-#pagina-inicio > .largura {
-        padding-top: 0;
-}
+/* 4. Abertura e busca -------------------------------------------------------- */
 .abertura {
-        background: linear-gradient(180deg, var(--marca-clara), var(--fundo));
-        border-bottom: 1px solid var(--grade);
-        margin-bottom: 24px;
-}
-.abertura .largura {
-        padding-top: 36px;
-        padding-bottom: 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 1.5rem;
+        min-height: min(calc(100svh - 56px), 720px);
+        padding: 2rem 0 1rem;
+        background: var(--fundo-alt);
 }
 .abertura h1 {
-        font-size: 2.3rem;
-        max-width: 900px;
-        color: var(--marca);
+        font-size: clamp(2.125rem, 9.4vw, 3.75rem);
+        line-height: 1.06;
+        letter-spacing: -0.015em;
 }
-.resumo {
-        font-size: 1.05rem;
-        max-width: 900px;
+.abertura .lead {
+        margin: 1rem 0 0;
+        max-width: 38rem;
 }
-.grade-destaques {
+/* A abertura da página inicial: o título e a busca, o mapa do Brasil (de
+   ponta a ponta no celular), a legenda e o texto do município tocado, e a
+   frase da demanda potencial. No computador, tudo menos o mapa vai para
+   uma coluna à esquerda (ver 11) */
+.abertura-mapa {
+        min-height: 0;
+        gap: 0.5rem;
+        padding: 1.25rem 0 0.25rem;
+}
+.abertura-mapa-grade {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        gap: 16px;
-        margin-bottom: 20px;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "titulo" "busca" "mapa" "painel" "lead";
+        gap: 1rem;
+        width: 100%;
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 0 1rem;
 }
-/* O cartão de cada território: o número grande e, ao lado (cartão largo)
-   ou embaixo (cartão estreito), os números menores */
-.destaque-territorio {
-        background: var(--superficie);
-        border: 1px solid var(--borda);
-        border-top: 5px solid var(--marca);
-        border-radius: var(--raio);
-        padding: 18px 20px;
-        box-shadow: var(--sombra);
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-        column-gap: 40px;
-        align-content: start;
+.abertura-titulo {
+        grid-area: titulo;
 }
-.destaque-territorio > h2,
-.destaque-territorio > .botao {
-        grid-column: 1 / -1;
+.abertura-titulo .sobretitulo {
+        margin-bottom: 0.5rem;
 }
-.destaque-territorio h2 {
-        font-size: 1.15rem;
-        color: var(--texto2);
-        margin-bottom: 4px;
+.abertura-mapa h1 {
+        font-size: clamp(1.75rem, 7.6vw, 2.5rem);
+        line-height: 1.08;
 }
-.numero-grande {
-        font-size: 3.4rem;
-        font-weight: 700;
-        line-height: 1;
-        margin: 4px 0 6px;
-        color: var(--marca);
-        font-variant-numeric: tabular-nums;
-}
-.numero-frase {
-        font-size: 0.98rem;
-        margin-bottom: 4px;
-}
-.numero-delta {
-        font-size: 0.9rem;
-        color: var(--texto2);
-}
-.numeros-menores {
-        display: grid;
-        grid-template-columns: auto auto;
-        gap: 4px 12px;
-        margin: 10px 0 14px;
-        padding-top: 10px;
-        border-top: 1px solid var(--grade);
-        font-size: 0.92rem;
-}
-.numeros-menores dt {
-        color: var(--texto2);
-}
-.numeros-menores dd {
-        margin: 0;
-        text-align: right;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-}
-.destaque-territorio .botao {
-        justify-self: start;
-        margin-top: 4px;
-}
-.mapa-inicio-grade {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 260px;
-        gap: 20px;
-        align-items: start;
-}
-.mapa-inicio {
-        height: 520px;
-}
-.legenda-lateral {
-        font-size: 0.9rem;
-}
-.titulo-secao {
-        margin-top: 28px;
-}
-.grade-cartoes {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-        gap: 16px;
-}
-.cartao-texto h3 {
-        color: var(--marca);
-}
-.cartao-texto p {
-        font-size: 0.95rem;
-        margin: 0;
-}
-.mais {
-        margin-top: 12px;
-}
-
-/* 5. Cartões, números e grades de gráficos ------------------------------- */
-.cartao {
-        background: var(--superficie);
-        border: 1px solid var(--borda);
-        border-radius: var(--raio);
-        padding: 18px 20px;
-        margin-bottom: 20px;
-        box-shadow: var(--sombra);
+.abertura-busca {
+        grid-area: busca;
         min-width: 0;
 }
-.grade-graficos {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 20px;
+.abertura-mapa-caixa {
+        grid-area: mapa;
+        min-width: 0;
+        margin: 0 -1rem;
 }
-.grade-graficos > .cartao {
-        margin-bottom: 0;
-}
-.grade-graficos > .largo {
-        grid-column: 1 / -1;
-}
-.kpis {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-        gap: 12px;
-        margin: 16px 0 8px;
-}
-.kpi {
-        background: var(--superficie);
-        border: 1px solid var(--borda);
-        border-radius: var(--raio);
-        padding: 12px 14px;
-}
-.kpi-rotulo {
-        font-size: 0.85rem;
-        color: var(--texto2);
-        line-height: 1.3;
-}
-.kpi-valor {
-        font-size: 1.9rem;
-        font-weight: 700;
-        line-height: 1.15;
-        margin: 4px 0;
-        color: var(--marca);
-        font-variant-numeric: tabular-nums;
-}
-.kpi-sub {
-        font-size: 0.82rem;
-        color: var(--texto2);
-        line-height: 1.3;
-}
-.lado-a-lado {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
-}
-.lista-dados {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        gap: 4px 12px;
-        font-size: 0.92rem;
-        margin: 12px 0 0;
-        padding-top: 10px;
-        border-top: 1px solid var(--grade);
-}
-.lista-dados dt {
-        color: var(--texto2);
-}
-.lista-dados dd {
-        margin: 0;
-        text-align: right;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-}
-
-/* 6. Botões e controles ----------------------------------------------------- */
-.botao {
-        display: inline-block;
-        font: inherit;
-        font-weight: 600;
-        font-size: 0.92rem;
-        background: var(--marca);
-        color: #fff;
-        border: 1px solid var(--marca);
-        border-radius: 4px;
-        padding: 7px 14px;
-        cursor: pointer;
-        text-decoration: none;
-        line-height: 1.3;
-}
-.botao:hover {
-        background: #2b3a2e;
-        color: #fff;
-}
-.botao.secundario {
-        background: var(--superficie);
-        color: var(--marca);
-}
-.botao.secundario:hover {
-        background: var(--marca-clara);
-        color: var(--marca);
-}
-.controles {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px 20px;
-        align-items: flex-end;
-        margin: 12px 0;
-}
-.filtros {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px 20px;
-        align-items: flex-end;
-}
-.controle {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        margin: 0;
+.abertura-painel {
+        grid-area: painel;
         min-width: 0;
 }
-.controle-rotulo {
-        font-size: 0.8rem;
-        font-weight: 600;
-        color: var(--texto2);
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
+.abertura-painel .mapa-legenda {
+        margin-top: 0;
 }
-.botoes {
-        display: inline-flex;
-        border: 1px solid var(--borda);
-        border-radius: 4px;
-        overflow: hidden;
-        background: var(--superficie);
+.abertura-lead {
+        grid-area: lead;
+        min-width: 0;
 }
-.botoes button {
-        font: inherit;
-        font-size: 0.92rem;
-        background: none;
-        border: 0;
-        border-left: 1px solid var(--borda);
-        padding: 6px 12px;
-        cursor: pointer;
-        color: var(--texto);
+.abertura-lead .lead {
+        margin: 0;
 }
-.botoes button:first-child {
+/* No celular, os exemplos ficam numa linha só, que rola de lado */
+.abertura-mapa .busca-exemplos {
+        flex-wrap: nowrap;
+        margin: 0.6rem -1rem 0;
+        padding: 0 1rem 0.25rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+}
+.abertura-mapa .busca-exemplos > * {
+        flex: none;
+}
+.abertura-mapa .mapa {
+        height: min(118vw, calc(100svh - 150px));
+        min-height: 340px;
+}
+.abertura-mapa .mapa-moldura {
         border-left: 0;
+        border-right: 0;
+        border-radius: 0;
 }
-.botoes button:hover {
-        background: var(--marca-clara);
+.abertura-mapa .mapa-barra {
+        padding: 0 1rem;
 }
-.botoes button[aria-pressed="true"] {
-        background: var(--marca);
-        color: #fff;
-        font-weight: 600;
+.busca-rotulo {
+        display: block;
+        margin: 0 0 0.5rem;
+        font-size: 1.125rem;
+        font-weight: 700;
+        line-height: 1.2;
 }
-select, input[type="search"], input[type="text"] {
-        font: inherit;
-        font-size: 0.95rem;
-        padding: 6px 8px;
-        border: 1px solid var(--borda);
-        border-radius: 4px;
-        background: var(--superficie);
-        color: var(--texto);
-        max-width: 100%;
+.busca-grande .busca-rotulo {
+        font-size: 1.375rem;
 }
-select {
-        min-width: 160px;
-}
-fieldset.camadas {
-        border: 1px solid var(--borda);
-        border-radius: 4px;
-        padding: 6px 12px 8px;
-        background: var(--superficie);
-        flex-direction: row;
-        flex-wrap: wrap;
-        gap: 4px 16px;
-}
-fieldset.camadas legend {
-        padding: 0 4px;
-}
-.caixa-marcar {
-        font-size: 0.92rem;
-        cursor: pointer;
-        white-space: nowrap;
-}
-.caixa-marcar input {
-        accent-color: var(--marca);
-}
-.estado {
-        min-height: 1.4em;
-        font-size: 0.88rem;
-        color: var(--texto2);
-        margin: 0 0 8px;
-}
-.linha-baixar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 10px;
-        margin: 8px 0;
-}
-.linha-baixar .nota {
-        margin: 0 auto 0 0;
-}
-
-/* 7. Busca ------------------------------------------------------------------- */
-.busca {
+.busca-campo {
         position: relative;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        max-width: 460px;
-        margin: 12px 0;
 }
 .busca input {
         width: 100%;
+        height: 56px;
+        padding: 0 1rem 0 3rem;
+        border: 2px solid var(--malva);
+        border-radius: var(--raio);
+        background: #fff;
+        font-size: 1.125rem;
+        -webkit-appearance: none;
+        appearance: none;
+}
+.busca input::placeholder {
+        color: var(--texto2);
+        opacity: 1;
+}
+.busca input:focus-visible {
+        outline-offset: 3px;
+}
+.busca-lupa {
+        position: absolute;
+        left: 1rem;
+        top: 18px;
+        width: 20px;
+        height: 20px;
+        pointer-events: none;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%233c3135' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='M13.2 13.2 18 18'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .busca-lista {
         position: absolute;
-        top: 100%;
         left: 0;
         right: 0;
-        z-index: 1200;
-        list-style: none;
-        margin: 2px 0 0;
-        padding: 4px 0;
-        background: var(--superficie);
-        border: 1px solid var(--borda);
-        border-radius: 4px;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-        max-height: 320px;
+        top: calc(100% + 6px);
+        z-index: 700;
+        max-height: min(60vh, 26rem);
+        margin: 0;
+        padding: 0.25rem;
         overflow-y: auto;
-}
-.busca-lista li {
-        padding: 6px 10px;
-        cursor: pointer;
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-}
-.busca-lista li[aria-selected="true"], .busca-lista li:hover {
-        background: var(--marca-clara);
-}
-.busca-nivel {
-        font-size: 0.82rem;
-        color: var(--texto2);
-        white-space: nowrap;
-}
-.busca-vazia {
-        color: var(--texto2);
-        cursor: default;
-}
-
-/* 8. Gráficos ---------------------------------------------------------------- */
-.grafico {
-        margin: 0;
-}
-.cartao h4 {
-        margin-top: 18px;
-}
-.cartao .grafico-titulo + h4 {
-        margin-top: 6px;
-}
-.grafico-titulo {
-        font-size: 1.05rem;
-        margin-bottom: 2px;
-}
-.grafico-frase {
-        font-size: 0.9rem;
-        color: var(--texto2);
-        margin-bottom: 10px;
-}
-.grafico-area {
-        width: 100%;
-        position: relative;
-}
-.grafico-area svg {
-        display: block;
-        overflow: visible;
-        font-family: "Source Sans 3", "Segoe UI", sans-serif;
-}
-.grafico-nota {
-        font-size: 0.85rem;
-        color: var(--texto2);
-        margin: 8px 0 0;
-}
-.grafico-rodape {
-        margin-top: 6px;
-}
-.rotulo-linha {
-        font-size: 13px;
-        fill: var(--texto);
-}
-.rotulo-dentro {
-        font-size: 12px;
-        font-weight: 600;
-        pointer-events: none;
-}
-.rotulo-valor {
-        font-size: 12px;
-        font-weight: 600;
-        fill: var(--texto);
-}
-.eixo-texto {
-        font-size: 12px;
-        fill: var(--texto2);
-}
-.eixo-titulo {
-        font-size: 12px;
-        fill: var(--texto2);
-}
-.barra-linha {
-        cursor: default;
-        outline: none;
-}
-.barra-linha:focus-visible .marca,
-.barra-linha.ativa .marca {
-        stroke: var(--texto);
-        stroke-width: 1.5;
-}
-.barra-linha:focus-visible .rotulo-linha {
-        font-weight: 700;
-}
-.alvo-curva {
-        outline: none;
-        cursor: crosshair;
-}
-.alvo-curva:focus-visible {
-        stroke: var(--foco);
-        stroke-width: 2;
-}
-.legenda {
-        margin: 4px 0 8px;
-}
-.legenda-lista {
         list-style: none;
-        margin: 0;
-        padding: 0;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 16px;
-        font-size: 0.86rem;
-}
-.legenda-lista li {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-}
-.legenda-marca {
-        display: inline-block;
-        flex: none;
-}
-.legenda-marca.rect {
-        width: 14px;
-        height: 14px;
-        border-radius: 3px;
-}
-.legenda-marca.ponto {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-}
-.legenda-marca.linha {
-        width: 18px;
-        height: 3px;
-        border-radius: 2px;
-}
-.legenda-marca.vazado {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        background: transparent !important;
-        border: 2px solid var(--texto2);
-}
-.ver-tabela {
-        font: inherit;
-        font-size: 0.85rem;
-        background: none;
-        border: 0;
-        padding: 2px 0;
-        color: var(--marca);
-        text-decoration: underline;
-        text-underline-offset: 2px;
-        cursor: pointer;
-}
-.barra-fina {
-        display: flex;
-        height: 12px;
-        border-radius: 3px;
-        overflow: hidden;
-        gap: 2px;
-        background: var(--superficie);
-        margin: 6px 0;
-}
-.barra-fina span {
-        display: block;
-        height: 100%;
-}
-
-/* 9. Tabelas ----------------------------------------------------------------- */
-.tabela-caixa {
-        margin: 8px 0;
-}
-.tabela-rolagem {
-        overflow-x: auto;
-        border: 1px solid var(--grade);
-        border-radius: 4px;
-        background: var(--superficie);
-}
-.tabela {
-        border-collapse: collapse;
-        width: 100%;
-        font-size: 0.9rem;
-        font-variant-numeric: tabular-nums;
-}
-.tabela caption {
-        text-align: left;
-        font-size: 0.85rem;
-        color: var(--texto2);
-        padding: 6px 8px;
-        caption-side: top;
-}
-.tabela th, .tabela td {
-        padding: 6px 10px;
-        border-bottom: 1px solid var(--grade);
-        text-align: left;
-        vertical-align: top;
-}
-.tabela thead th {
-        background: #f3f1ec;
-        font-weight: 600;
-        font-size: 0.84rem;
+        border: 1px solid var(--linha-forte);
+        border-radius: var(--raio);
+        background: #fff;
         color: var(--texto);
-        position: sticky;
-        top: 0;
-        z-index: 1;
-        vertical-align: bottom;
-}
-.tabela tbody tr:hover {
-        background: #f7f6f2;
-}
-.tabela .num {
-        text-align: right;
-        white-space: nowrap;
-}
-.tabela tbody th {
-        font-weight: 600;
-}
-.tabela-larga {
-        font-size: 0.84rem;
-}
-.tabela-larga th, .tabela-larga td {
-        padding: 5px 8px;
-}
-.tabela-larga thead th {
-        min-width: 90px;
-}
-.tabela-larga td {
-        white-space: nowrap;
-}
-.tabela-numeros thead th {
-        min-width: 80px;
-}
-/* Os títulos das colunas quebram a linha; os valores, não */
-.tabela thead th.num {
-        white-space: normal;
-}
-.tabela-numeros td {
-        white-space: nowrap;
-}
-th button.ordenar {
-        font: inherit;
-        font-weight: 600;
-        background: none;
-        border: 0;
-        padding: 0;
-        cursor: pointer;
-        color: inherit;
-        text-align: inherit;
-}
-th button.ordenar:hover {
-        text-decoration: underline;
-}
-th[aria-sort="ascending"] button.ordenar::after {
-        content: " \25B2";
-        font-size: 0.7em;
-}
-th[aria-sort="descending"] button.ordenar::after {
-        content: " \25BC";
-        font-size: 0.7em;
-}
-.num.com-barra {
-        min-width: 150px;
-}
-.medidor {
-        display: inline-block;
-        width: 80px;
-        height: 10px;
-        background: #efece6;
-        border-radius: 2px;
-        vertical-align: middle;
-        margin-right: 8px;
-        overflow: hidden;
-}
-.medidor-barra {
-        display: block;
-        height: 100%;
-        background: #8a737c;
-        border-radius: 0 2px 2px 0;
-}
-.medidor-valor {
-        display: inline-block;
-        min-width: 44px;
-        text-align: right;
-}
-.paginacao {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin-top: 8px;
-        font-size: 0.88rem;
-        color: var(--texto2);
-}
-.paginacao button {
-        font: inherit;
-        font-size: 0.88rem;
-        background: var(--superficie);
-        border: 1px solid var(--borda);
-        border-radius: 4px;
-        padding: 4px 10px;
-        cursor: pointer;
-        color: var(--marca);
-}
-.paginacao button:disabled {
-        color: #aaa;
-        cursor: default;
-}
-
-/* 10. Mapa ------------------------------------------------------------------- */
-.mapa {
-        background: #f4f2ed;
-        border: 1px solid var(--borda);
-        border-radius: 4px;
-        z-index: 0;
-}
-.mapa.leaflet-container {
-        font-family: "Source Sans 3", "Segoe UI", sans-serif;
-        background: #f4f2ed;
-}
-.mapa-layout {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 320px;
-        gap: 16px;
-        align-items: start;
-}
-.mapa-grande {
-        height: calc(100vh - 400px);
-        min-height: 480px;
-}
-/* Mapas de fundo (ruas, satélite): a opacidade dos dados aparece só com
-   um deles ligado; o aviso, só quando um ladrilho não chega */
-.mapa-opacidade {
-        display: none;
-        background: #ffffff;
-        border-radius: 4px;
-        box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
-        padding: 6px 10px;
-        font-size: 13px;
-        color: var(--texto, #2b2b2b);
-}
-.mapa-opacidade.visivel {
-        display: block;
-}
-.mapa-opacidade input {
-        width: 110px;
-        vertical-align: middle;
-}
-.mapa-opacidade .aviso {
-        display: none;
-        max-width: 200px;
-        margin-top: 4px;
-        color: #9d4333;
-}
-.mapa-opacidade.sem-conexao .aviso {
-        display: block;
-}
-.leaflet-control-layers {
-        font-family: "Source Sans 3", "Segoe UI", sans-serif;
-        font-size: 13px;
-}
-.mapa.leaflet-container:focus-visible {
-        outline-offset: -3px;
-}
-.mapa-info {
-        background: var(--superficie);
-        border: 1px solid var(--borda);
-        border-radius: 4px;
-        padding: 14px 16px;
-        font-size: 0.92rem;
-        height: calc(100vh - 400px);
-        min-height: 480px;
-        overflow-y: auto;
-}
-.mapa-info h2 {
-        font-size: 1.2rem;
-        margin-bottom: 2px;
-}
-.info-nivel, .info-contexto {
-        font-size: 0.84rem;
-        color: var(--texto2);
-        margin: 0 0 4px;
-}
-.info-destaque {
-        display: flex;
-        flex-direction: column;
-        margin: 10px 0;
-        padding: 10px 12px;
-        background: var(--marca-clara);
-        border-radius: 4px;
-}
-.info-valor {
-        font-size: 2rem;
-        font-weight: 700;
-        line-height: 1.1;
-        color: var(--marca);
-        font-variant-numeric: tabular-nums;
-}
-.info-rotulo {
-        font-size: 0.86rem;
-        color: var(--texto2);
-}
-.info-lista {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 4px 10px;
-        margin: 0 0 10px;
-}
-.info-lista dt {
-        color: var(--texto2);
-}
-.info-lista dd {
-        margin: 0;
-        text-align: right;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-}
-.info-sub {
-        font-size: 0.84rem;
-        font-weight: 600;
-        margin: 10px 0 2px;
-}
-.info-decomp {
-        list-style: none;
-        margin: 4px 0 12px;
-        padding: 0;
-        font-size: 0.84rem;
-}
-.info-decomp li {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin: 2px 0;
-}
-.info-decomp .num {
-        margin-left: auto;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-}
-.mapa-info .botao {
-        margin: 4px 4px 0 0;
-}
-.mapa-legenda {
-        background: rgba(255, 255, 255, 0.95);
-        border: 1px solid var(--borda);
-        border-radius: 4px;
-        padding: 8px 10px;
-        font-size: 0.8rem;
-        line-height: 1.3;
-        max-width: 250px;
-        max-height: 60vh;
-        overflow-y: auto;
         box-shadow: var(--sombra);
 }
-.leg-alternar {
-        display: none;
-}
-.leg-titulo {
-        font-weight: 700;
-        font-size: 0.86rem;
-        margin-bottom: 2px;
-        line-height: 1.25;
-}
-.leg-sub {
-        color: var(--texto2);
-        font-size: 0.78rem;
-        margin-bottom: 4px;
-}
-.leg-nota {
-        color: var(--texto2);
-        font-size: 0.76rem;
-        margin-top: 6px;
-}
-.leg-classes {
-        list-style: none;
-        margin: 4px 0;
-        padding: 0;
-}
-.leg-classes li {
+.busca-lista li {
         display: flex;
         align-items: center;
-        gap: 6px;
-        margin: 2px 0;
-}
-.leg-cor {
-        display: inline-block;
-        flex: none;
-        width: 16px;
-        height: 12px;
-        border-radius: 2px;
-        border: 1px solid rgba(0, 0, 0, 0.12);
-}
-.leg-cor.sem-dado {
-        background: repeating-linear-gradient(45deg, #ffffff 0 3px, #cfcfcf 3px 5px);
-}
-.leg-n {
-        color: var(--texto2);
-}
-.leg-escolas {
-        margin-top: 8px;
-        padding-top: 6px;
-        border-top: 1px solid var(--grade);
-}
-.leg-forma {
-        display: inline-block;
-        flex: none;
-        width: 11px;
-        height: 11px;
-        border: 2px solid #1e1e1e;
-        background: #8a737c;
-}
-.leg-forma.circulo {
-        border-radius: 50%;
-}
-.leg-forma.vazado {
-        background: #fff;
-}
-.legenda-lateral .leg-titulo {
-        font-size: 0.95rem;
-}
-.legenda-lateral .leg-cor {
-        width: 22px;
-        height: 14px;
-}
-.camada-tela {
-        pointer-events: none;
-}
-.leaflet-control-attribution {
-        font-size: 11px;
-}
-.leaflet-container a.leaflet-popup-close-button {
-        color: var(--texto2);
-}
-
-/* 11. Lugares ----------------------------------------------------------------- */
-.migalhas ol {
-        list-style: none;
-        margin: 0 0 10px;
-        padding: 0;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 2px 0;
-        font-size: 0.9rem;
-        color: var(--texto2);
-}
-.migalhas li + li::before {
-        content: "/";
-        margin: 0 8px;
-        color: #b0aba0;
-}
-.migalhas .migalha-extra::before {
-        content: "·";
-}
-.migalhas [aria-current="page"] {
-        color: var(--texto);
-        font-weight: 600;
-}
-.cabecalho-lugar {
-        display: flex;
         justify-content: space-between;
-        align-items: flex-end;
-        gap: 16px;
-        flex-wrap: wrap;
-        border-bottom: 1px solid var(--grade);
-        padding-bottom: 10px;
-        margin-bottom: 12px;
+        gap: 0.75rem;
+        min-height: 50px;
+        padding: 0.5rem 0.75rem;
+        border-radius: 8px;
+        cursor: pointer;
 }
-.cabecalho-lugar h1 {
-        margin-bottom: 2px;
+.busca-lista li[aria-selected="true"],
+.busca-lista li:hover {
+        background: var(--trilho);
 }
-.subtitulo {
-        color: var(--texto2);
-        margin: 0;
-}
-.acoes {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-}
-.grade-territorios {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-        gap: 16px;
-        margin-top: 16px;
-}
-.lista-titulo {
-        font-size: 0.82rem;
+.busca-nome {
         font-weight: 600;
+}
+.busca-uf {
+        flex: none;
+        font-size: 0.9375rem;
         color: var(--texto2);
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
-        margin: 12px 0 4px;
 }
-.lista-links {
-        columns: 2 180px;
-        column-gap: 20px;
-        margin: 8px 0 0;
-        padding-left: 18px;
-        font-size: 0.92rem;
+.busca-lista li.busca-vazia {
+        cursor: default;
+        color: var(--texto2);
+        background: none;
 }
-.lista-links li {
-        break-inside: avoid;
-        margin-bottom: 2px;
-}
-
-/* 12. Comparar ---------------------------------------------------------------- */
-.selecao {
-        margin-bottom: 12px;
-}
-.fichas {
-        list-style: none;
-        margin: 0;
-        padding: 0;
+.busca-exemplos {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        align-items: center;
+        gap: 0.4rem;
+        margin: 0.75rem 0 0;
+        font-size: 0.9375rem;
+        color: var(--texto2);
 }
 .ficha {
         display: inline-flex;
         align-items: center;
-        gap: 4px;
-        background: var(--superficie);
-        border: 1px solid var(--borda);
-        border-radius: 999px;
-        padding: 3px 4px 3px 12px;
-        font-size: 0.9rem;
-}
-.ficha a {
+        min-height: 44px;
+        padding: 0 0.9rem;
+        border: 1px solid var(--linha-forte);
+        border-radius: 22px;
+        background: #fff;
+        color: var(--texto);
+        font-weight: 600;
         text-decoration: none;
 }
-.ficha-remover {
-        font: inherit;
-        font-size: 1.1rem;
+.seta-rolar {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.1rem;
+        min-height: 48px;
+        padding: 0.25rem 1rem;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        text-decoration: none;
+}
+.seta-rolar .seta {
+        font-size: 1.25rem;
         line-height: 1;
-        width: 26px;
-        height: 26px;
-        border-radius: 50%;
-        border: 0;
-        background: none;
-        cursor: pointer;
+}
+
+/* 5. Achados (página inicial) ------------------------------------------------- */
+.achado {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2.5rem;
+        min-height: min(100svh, 820px);
+        padding: 3.5rem 0;
+}
+.achado-alt {
+        background: var(--fundo-alt);
+        --fundo-local: var(--fundo-alt);
+}
+.achado-grade {
+        display: grid;
+        gap: 2rem;
+}
+.achado-grade > * {
+        min-width: 0;
+}
+.passo {
+        display: inline-block;
+        margin-right: 0.5rem;
+        padding: 0.1rem 0.5rem;
+        border: 1px solid currentColor;
+        border-radius: 10px;
+        letter-spacing: 0.04em;
+}
+.achado-titulo {
+        margin: 0;
+        font-weight: 600;
+}
+.numero {
+        display: block;
+        font-size: clamp(4rem, 21vw, 7rem);
+        font-weight: 700;
+        line-height: 0.95;
+        letter-spacing: -0.03em;
+        font-variant-numeric: proportional-nums;
+}
+/* Os números com palavra ("68,3 milhões") são mais compridos */
+.numero[data-n="demanda"],
+.numero[data-n="longe"],
+.numero[data-n="rio"],
+.numero-par {
+        font-size: clamp(2.75rem, 13.6vw, 5.5rem);
+        line-height: 1;
+}
+.numero-seta {
+        font-weight: 400;
         color: var(--texto2);
 }
-.ficha-remover:hover {
-        background: #f3e3df;
-        color: var(--destaque);
+.frase {
+        display: block;
+        margin-top: 0.75rem;
+        font-size: 1.375rem;
+        font-weight: 600;
+        line-height: 1.28;
+        letter-spacing: 0;
+        text-wrap: balance;
 }
-
-/* 13. Sobre os dados ---------------------------------------------------------- */
-.texto-longo {
-        max-width: 980px;
+.achado-apoio {
+        margin: 1rem 0 0;
+        font-size: 1.0625rem;
 }
-.texto-longo h2 {
-        margin-top: 1.6em;
-        padding-top: 0.4em;
-        border-top: 1px solid var(--grade);
-        color: var(--marca);
+.achado-figura,
+.capitulo-figura,
+.figura {
+        margin: 0;
+        min-width: 0;
 }
-.texto-longo h3 {
-        margin-top: 1.2em;
+.figura-titulo {
+        margin: 0 0 0.75rem;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        line-height: 1.3;
 }
-.lista-definicoes dt {
-        font-weight: 700;
-        margin-top: 10px;
+.bloco-mapa .figura-titulo {
+        font-size: 1.125rem;
 }
-.lista-definicoes dd {
-        margin: 2px 0 0;
+/* O título que vem depois de uma fileira de cartões, na mesma figura */
+.figura-titulo-depois {
+        margin-top: 1.75rem;
 }
-.caixa-hipoteses {
-        background: var(--superficie);
-        border: 1px solid var(--borda);
-        border-left: 5px solid var(--areia);
-        border-radius: var(--raio);
-        padding: 14px 18px;
-}
-.caixa-hipoteses dt {
-        font-weight: 700;
-        margin-top: 10px;
-}
-.caixa-hipoteses dd {
-        margin: 2px 0 0;
-}
-.selo {
-        display: inline-block;
-        background: var(--marca);
+/* O achado dos rios: fundo azul-escuro, texto branco */
+.achado-rios,
+.abertura-rios {
+        background: var(--azul-escuro);
+        --fundo-local: var(--azul-escuro);
         color: #fff;
-        font-size: 0.78rem;
-        font-weight: 700;
-        border-radius: 3px;
-        padding: 0 6px;
-        margin-right: 6px;
-        vertical-align: 1px;
 }
-.limitacoes li {
-        margin-bottom: 8px;
+.achado-rios .sobretitulo,
+.abertura-rios .sobretitulo {
+        color: #cfe0ea;
 }
-.fontes {
-        font-size: 0.92rem;
-        padding-left: 18px;
+.achado-rios :focus-visible,
+.abertura-rios :focus-visible,
+.fecho :focus-visible,
+.rodape :focus-visible {
+        outline-color: #fff;
 }
-.fontes li {
-        margin-bottom: 4px;
-}
-.citacao {
-        background: var(--superficie);
-        border: 1px solid var(--borda);
-        border-radius: 4px;
-        padding: 10px 14px;
+.achado-rios .botao-claro {
+        margin-top: 0.5rem;
+        border-color: #fff;
 }
 
-/* 14. Dica (tooltip) ----------------------------------------------------------- */
+/* 6. Gráficos ------------------------------------------------------------------ */
+.grafico {
+        min-width: 0;
+}
+.g {
+        display: block;
+        max-width: 100%;
+        overflow: visible;
+        font-family: var(--letra);
+}
+.g-rotulo {
+        font-size: 15px;
+        fill: var(--texto);
+}
+.g-forte {
+        font-weight: 600;
+}
+.g-valor {
+        font-size: 16px;
+        font-weight: 700;
+        fill: var(--texto);
+}
+.g-valor-fraco {
+        font-weight: 600;
+}
+/* No gráfico de linhas, o valor tem um contorno da cor do fundo, para a
+   linha de grade não o atravessar */
+.g-linhas .g-valor {
+        paint-order: stroke;
+        stroke: var(--fundo-local, #fff);
+        stroke-width: 4px;
+        stroke-linejoin: round;
+}
+.g-eixo {
+        font-size: 13px;
+        fill: var(--texto2);
+}
+.g-eixo-ano {
+        font-size: 14px;
+        font-weight: 600;
+        fill: var(--texto);
+}
+.g-trilho {
+        fill: var(--trilho);
+}
+.g-grade {
+        stroke: var(--linha);
+        stroke-width: 1;
+}
+.g-base {
+        stroke: #b9b4ab;
+        stroke-width: 1;
+}
+.g-fio {
+        stroke: var(--texto2);
+        stroke-width: 1;
+}
+.g-ponto {
+        stroke: #fff;
+        stroke-width: 2;
+}
+.g-dentro {
+        font-size: 15px;
+        font-weight: 700;
+        fill: var(--texto);
+        pointer-events: none;
+}
+.g-dentro-menor {
+        font-size: 14px;
+}
+.g-dentro-claro {
+        fill: #fff;
+}
+.g-parte,
+.g-linha {
+        cursor: pointer;
+}
+.g-parte:focus-visible,
+.g-linha:focus-visible,
+.g-linhas:focus-visible {
+        outline: 3px solid var(--texto);
+        outline-offset: 2px;
+}
+/* O título recebe o foco ao trocar de página (para o leitor de tela);
+   não precisa de contorno, porque não é um controle */
+h1[tabindex="-1"]:focus,
+h1[tabindex="-1"]:focus-visible {
+        outline: none;
+}
+.g-link:hover .g-rotulo {
+        text-decoration: underline;
+}
+/* Com uma parte destacada, as outras ficam apagadas */
+.g-realce .g-parte:not(.g-ativa) {
+        opacity: 0.3;
+}
+.g-parte {
+        transition: opacity 0.2s;
+}
+.g-seg {
+        transition: x 0.5s ease, width 0.5s ease;
+}
+/* No fundo escuro, o texto dos gráficos é branco */
+.grafico-escuro .g-rotulo,
+.grafico-escuro .g-valor {
+        fill: #fff;
+}
+.grafico-escuro .g-trilho {
+        fill: rgba(255, 255, 255, 0.12);
+}
+.grafico-escuro .dados-tabela summary {
+        color: #fff;
+}
+
+/* A legenda */
+.legenda {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem 1rem;
+        margin: 0 0 0.75rem;
+        padding: 0;
+        list-style: none;
+        font-size: 0.9375rem;
+        line-height: 1.3;
+}
+.legenda li {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+}
+.chave {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        background: var(--cor);
+}
+.chave-linha {
+        width: 20px;
+        height: 4px;
+        border-radius: 2px;
+}
+.chave-ponto {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px var(--linha-forte);
+}
+.chave-anel {
+        width: 13px;
+        height: 13px;
+        border: 2px solid var(--cor);
+        border-radius: 50%;
+        background: #fff;
+}
+.legenda-numeros {
+        flex-direction: column;
+        gap: 0.45rem;
+        margin: 1rem 0 0;
+        font-size: 1rem;
+}
+.legenda-numeros li {
+        align-items: flex-start;
+}
+.legenda-numeros .chave {
+        margin-top: 0.22rem;
+}
+.legenda-numeros .chave[style*="e6e3dd"] {
+        box-shadow: inset 0 0 0 1px var(--linha-forte);
+}
+
+/* A alternativa em tabela, recolhida embaixo do gráfico */
+.dados-tabela {
+        margin-top: 0.75rem;
+        font-size: 0.9375rem;
+}
+.dados-tabela summary {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+        color: var(--texto);
+}
+.tabela-rolagem {
+        max-width: 100%;
+        overflow-x: auto;
+        border: 1px solid var(--linha);
+        border-radius: 8px;
+        background: #fff;
+        color: var(--texto);
+}
+.tabela {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9375rem;
+        line-height: 1.3;
+}
+.tabela caption {
+        padding: 0.6rem 0.75rem;
+        text-align: left;
+        font-weight: 600;
+}
+.tabela th,
+.tabela td {
+        padding: 0.5rem 0.75rem;
+        border-top: 1px solid var(--linha);
+        text-align: left;
+        vertical-align: top;
+        font-weight: 400;
+}
+.tabela thead th {
+        font-weight: 600;
+        background: var(--fundo-alt);
+}
+.tabela .num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+}
+.tabela thead .num {
+        white-space: normal;
+}
+
+/* As cinco situações: a lista embaixo da barra */
+.situacoes {
+        display: grid;
+        gap: 0.5rem;
+        margin: 1rem 0 0;
+        padding: 0;
+        list-style: none;
+}
+.situacao {
+        display: grid;
+        grid-template-columns: 8px 1fr;
+        gap: 0.75rem;
+        width: 100%;
+        min-height: 44px;
+        padding: 0;
+        border: 1px solid var(--linha);
+        border-radius: 10px;
+        background: #fff;
+        color: var(--texto);
+        text-align: left;
+        font-size: 1rem;
+        line-height: 1.35;
+        overflow: hidden;
+        cursor: pointer;
+}
+.situacao-cor {
+        align-self: stretch;
+}
+.situacao-corpo {
+        display: block;
+        padding: 0.65rem 0.85rem 0.7rem 0;
+        min-width: 0;
+}
+.situacao-linha {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.75rem;
+}
+.situacao-nome {
+        font-weight: 700;
+}
+.situacao-pct {
+        flex: none;
+        font-size: 1.25rem;
+        font-weight: 700;
+}
+.situacao-texto {
+        display: block;
+        margin-top: 0.15rem;
+        font-size: 0.9375rem;
+        color: var(--texto2);
+}
+.situacao-n {
+        display: block;
+        margin-top: 0.2rem;
+        font-size: 0.9375rem;
+        font-weight: 600;
+}
+.situacoes li.ativa .situacao,
+.situacao[aria-pressed="true"] {
+        border-color: var(--texto);
+        box-shadow: 0 0 0 1px var(--texto);
+}
+.situacoes li.zerada {
+        opacity: 0.6;
+}
+
+/* 7. Mapas ----------------------------------------------------------------------- */
+.bloco-mapa {
+        margin-top: 0;
+}
+.mapa-moldura {
+        position: relative;
+        z-index: 0;
+        overflow: hidden;
+        border: 1px solid var(--linha);
+        border-radius: var(--raio);
+        background: #f4f2ee;
+}
+.mapa {
+        height: clamp(320px, 96vw, 560px);
+        background: #f4f2ee;
+}
+/* Solto, o mapa ocupa a tela que sobra abaixo dos botões presos no alto
+   (página do lugar, uma linha de 67 px) e acima do botão "Voltar à
+   página" */
+.mapa-solto .mapa {
+        height: min(calc(100svh - 9.5rem), 720px);
+        min-height: 300px;
+}
+.mapa-moldura {
+        scroll-margin-top: 4.75rem;
+}
+/* O que fica por cima do mapa, no canto de cima à direita: os botões do
+   ano no mapa da abertura (o canto da esquerda é dos botões de zoom) */
+.mapa-sobre {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 800;
+}
+.mapa-sobre .botoes {
+        background: rgba(255, 255, 255, 0.94);
+        box-shadow: 0 1px 6px rgba(30, 30, 30, 0.18);
+}
+.mapa-sobre .botoes button {
+        min-width: 3.6rem;
+}
+.mapa-info-acoes {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem 1rem;
+}
+.link-seta {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-weight: 600;
+}
+.link-seta::after {
+        content: " →";
+        white-space: pre;
+}
+.leaflet-container {
+        font-family: var(--letra);
+        background: #f4f2ee;
+}
+.leaflet-touch .leaflet-bar a,
+.leaflet-bar a {
+        width: 44px;
+        height: 44px;
+        line-height: 44px;
+        font-size: 22px;
+        color: var(--texto);
+}
+.camada-tela {
+        position: absolute;
+        left: 0;
+        top: 0;
+}
+.mapa-aviso {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 45%;
+        z-index: 500;
+        margin: 0;
+        text-align: center;
+        font-size: 0.9375rem;
+        color: var(--texto2);
+        pointer-events: none;
+}
+.mapa-barra {
+        display: flex;
+        margin-top: 0.5rem;
+}
+.mapa-explorar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        min-height: 48px;
+        padding: 0 1.1rem;
+        border: 2px solid var(--malva);
+        border-radius: 24px;
+        background: var(--malva);
+        color: #fff;
+        font-size: 1rem;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+}
+.mapa-explorar[aria-pressed="true"] {
+        background: #fff;
+        color: var(--texto);
+        border-color: var(--texto);
+}
+/* O sinal do botão: quatro setas (mover) */
+.mapa-explorar-icone {
+        width: 18px;
+        height: 18px;
+        background: currentColor;
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 1.5v15M1.5 9h15M9 1.5 6.5 4M9 1.5 11.5 4M9 16.5 6.5 14M9 16.5 11.5 14M1.5 9 4 6.5M1.5 9 4 11.5M16.5 9 14 6.5M16.5 9 14 11.5'/%3E%3C/svg%3E") center / contain no-repeat;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 1.5v15M1.5 9h15M9 1.5 6.5 4M9 1.5 11.5 4M9 16.5 6.5 14M9 16.5 11.5 14M1.5 9 4 6.5M1.5 9 4 11.5M16.5 9 14 6.5M16.5 9 14 11.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.mapa-explorar[aria-pressed="true"] .mapa-explorar-icone {
+        display: none;
+}
+.mapa-pedir {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        z-index: 1100;
+        transform: translate(-50%, -50%);
+        max-width: calc(100% - 2rem);
+        text-align: center;
+}
+.mapa-info {
+        margin-top: 0.75rem;
+}
+.mapa-info p {
+        margin: 0 0 0.4rem;
+}
+.mapa-info p:last-child {
+        margin-bottom: 0;
+}
+.mapa-convite {
+        font-size: 0.9375rem;
+        color: var(--texto2);
+}
+.mapa-info-caixa {
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--linha);
+        border-left: 4px solid var(--malva);
+        border-radius: 8px;
+        background: #fff;
+}
+.mapa-info-apoio {
+        font-size: 0.9375rem;
+        color: var(--texto2);
+}
+.mapa-legenda {
+        margin-top: 1rem;
+}
+.legenda-titulo {
+        margin: 0 0 0.4rem;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        line-height: 1.3;
+}
+/* A fita de cores com o rótulo embaixo de cada faixa */
+.fita {
+        max-width: 34rem;
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 2px;
+        margin: 0 0 0.75rem;
+        padding: 0;
+        list-style: none;
+}
+.fita li {
+        min-width: 0;
+}
+.fita-cor {
+        display: block;
+        height: 14px;
+        border-radius: 2px;
+        box-shadow: inset 0 0 0 1px rgba(30, 30, 30, 0.12);
+}
+.fita-rotulo {
+        display: block;
+        margin-top: 0.25rem;
+        font-size: 0.8125rem;
+        line-height: 1.2;
+        text-align: center;
+}
+.legenda-mapa {
+        flex-direction: column;
+        gap: 0.35rem;
+        margin: 0;
+}
+.caixa-marcar {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        min-height: 44px;
+        margin-top: 0.25rem;
+        font-size: 0.9375rem;
+        cursor: pointer;
+}
+.caixa-marcar input {
+        flex: none;
+        width: 22px;
+        height: 22px;
+        margin: 0;
+        accent-color: var(--malva);
+}
+
+/* 8. Página do município ----------------------------------------------------------- */
+.lugar-topo {
+        padding: 1.5rem 0 1.25rem;
+        background: var(--fundo-alt);
+}
+.migalhas {
+        margin-bottom: 0.75rem;
+        font-size: 0.9375rem;
+        color: var(--texto2);
+}
+.migalhas a {
+        display: inline-block;
+        min-width: 44px;
+        padding: 0.7rem 0;
+        color: var(--texto);
+}
+.lugar-topo h1 {
+        font-size: clamp(2.25rem, 10.5vw, 3.75rem);
+        letter-spacing: -0.015em;
+        line-height: 1.04;
+        overflow-wrap: anywhere;
+}
+.lugar-sub {
+        margin: 0.35rem 0 0;
+        color: var(--texto2);
+}
+/* Os botões do ano e da etapa ficam presos no alto enquanto a página rola */
+.lugar-controles {
+        position: sticky;
+        top: 0;
+        z-index: 600;
+        padding: 0.5rem 0;
+        background: #fff;
+        border-bottom: 1px solid var(--linha);
+}
+/* Os anos em botões estreitos e a etapa na lista de escolha, que fica
+   com o resto da linha */
+.lugar-controles-grade {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0.5rem;
+        align-items: center;
+}
+.lugar-controles .botoes button,
+.explorar-linha .botoes button {
+        min-width: 3.25rem;
+        padding: 0 0.55rem;
+}
+.lugar-controles .seletor select,
+.explorar-linha .seletor select {
+        min-height: 50px;
+        padding: 0 2rem 0 0.65rem;
+        background-position: right 0.7rem center;
+        font-size: 0.9375rem;
+}
+/* Os seis cartões do lugar: dois por linha no celular */
+.cartoes-6 {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.6rem;
+}
+.cartoes-6 .cartao-numero {
+        padding: 0.75rem 0.8rem 0.85rem;
+}
+.cartoes-6 .cartao-numero .valor {
+        font-size: 1.5rem;
+        overflow-wrap: anywhere;
+}
+.figura-estados {
+        margin-bottom: 2rem;
+}
+.bloco {
+        padding: 2.5rem 0;
+}
+.bloco-alt {
+        background: var(--fundo-alt);
+        --fundo-local: var(--fundo-alt);
+}
+.bloco h2 {
+        font-size: 1.625rem;
+        line-height: 1.18;
+}
+.bloco-corpo {
+        margin-top: 1rem;
+}
+.bloco-frase {
+        max-width: 44rem;
+        margin: 0 0 1.25rem;
+}
+.bloco-destaque {
+        padding-top: 2rem;
+}
+.lugar-destaque {
+        margin-bottom: 1.5rem;
+}
+.lugar-destaque .frase {
+        max-width: 40rem;
+}
+.alerta {
+        max-width: 44rem;
+        margin: 1rem 0 0;
+        padding: 0.75rem 1rem;
+        border-left: 4px solid var(--terracota);
+        border-radius: 8px;
+        background: #fbeee9;
+}
+.duas-colunas {
+        display: grid;
+        gap: 2rem;
+}
+.duas-colunas > * {
+        min-width: 0;
+}
+/* A lista de escolas: o nome, a rede, uma barra e o número */
+.escolas {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: escola;
+        border-top: 1px solid var(--linha);
+}
+.escolas li {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.15rem;
+        padding: 0.8rem 0;
+        border-bottom: 1px solid var(--linha);
+        counter-increment: escola;
+}
+.escola-nome {
+        font-weight: 700;
+        line-height: 1.3;
+}
+.escola-nome::before {
+        content: counter(escola) ". ";
+        font-weight: 600;
+        color: var(--texto2);
+}
+.escola-meta {
+        font-size: 0.9375rem;
+        color: var(--texto2);
+}
+.escola-medidor {
+        display: block;
+        height: 8px;
+        margin: 0.3rem 0 0.15rem;
+        border-radius: 4px;
+        background: var(--trilho);
+        overflow: hidden;
+}
+.escola-medidor span {
+        display: block;
+        height: 100%;
+        border-radius: 0 4px 4px 0;
+        background: var(--laranja);
+}
+.escola-valor {
+        font-weight: 600;
+}
+/* O parágrafo com um botão no fim de um bloco */
+.bloco-acao {
+        margin: 1.25rem 0 0;
+}
+.bloco-rio {
+        background: var(--azul-palido);
+}
+.abertura-busca-so {
+        min-height: min(calc(100svh - 56px), 560px);
+        justify-content: flex-start;
+        padding-top: 2.5rem;
+}
+.abertura-busca-so .busca {
+        margin-top: 1.5rem;
+}
+/* A abertura só de texto (Como se mede, Comparar, Baixar os dados) */
+.abertura-texto-so {
+        min-height: 0;
+        justify-content: flex-start;
+        padding: 2rem 0;
+}
+.abertura-texto-so h1 {
+        font-size: clamp(2rem, 8.4vw, 3rem);
+}
+
+/* 9. Página dos rios ----------------------------------------------------------------- */
+.abertura-rios {
+        min-height: 0;
+        padding: 2.5rem 0 3rem;
+}
+.capitulo {
+        padding: 3rem 0;
+}
+.capitulo-alt {
+        background: var(--fundo-alt);
+        --fundo-local: var(--fundo-alt);
+}
+.capitulo h2 {
+        font-size: 1.75rem;
+        line-height: 1.16;
+        margin-bottom: 1rem;
+}
+.capitulo-grade {
+        display: grid;
+        gap: 1.75rem;
+}
+.capitulo-grade > * {
+        min-width: 0;
+}
+.capitulo .bloco-mapa {
+        margin-top: 2.5rem;
+}
+.condicoes,
+.pedidos {
+        margin: 0 0 1rem;
+        padding-left: 1.4rem;
+}
+.condicoes li,
+.pedidos li {
+        margin-bottom: 0.6rem;
+        padding-left: 0.2rem;
+}
+.condicoes li::marker {
+        font-weight: 700;
+}
+
+/* 10. Fecho e rodapé ------------------------------------------------------------------ */
+.fecho {
+        padding: 3.5rem 0;
+        background: var(--malva);
+        color: #fff;
+}
+.fecho h2 {
+        font-size: 2rem;
+}
+.fecho .lead {
+        margin: 0.75rem 0 1.5rem;
+        max-width: 36rem;
+}
+.busca-fecho {
+        max-width: 34rem;
+}
+.fecho .busca input {
+        border-color: #fff;
+}
+.atalhos {
+        display: grid;
+        gap: 0.6rem;
+        margin: 2.5rem 0 0;
+        padding: 0;
+        list-style: none;
+}
+.atalhos a {
+        display: block;
+        height: 100%;
+        min-height: 44px;
+        padding: 0.85rem 1rem;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        border-radius: var(--raio);
+        text-decoration: none;
+}
+.atalhos a:hover {
+        background: rgba(255, 255, 255, 0.08);
+}
+.atalhos strong {
+        display: block;
+}
+.atalhos span {
+        display: block;
+        font-size: 0.9375rem;
+        color: #e4dcdf;
+}
+.rodape {
+        padding: 2.5rem 0 3rem;
+        background: var(--malva-escura);
+        color: #ece6e8;
+        font-size: 0.9375rem;
+}
+.rodape-grade {
+        display: grid;
+        gap: 1.5rem;
+}
+.rodape-nome {
+        font-size: 1.0625rem;
+        font-weight: 700;
+        color: #fff;
+}
+.rodape ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        columns: 2;
+        column-gap: 1.5rem;
+}
+.rodape nav a {
+        display: inline-block;
+        min-width: 44px;
+        padding: 0.7rem 0;
+        color: #fff;
+}
+
+/* A dica dos gráficos e dos mapas */
 .dica {
         position: fixed;
-        z-index: 3000;
-        max-width: 320px;
-        background: var(--superficie);
-        border: 1px solid var(--borda);
-        border-radius: 6px;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
-        padding: 8px 10px;
-        font-size: 0.86rem;
+        z-index: 2000;
+        max-width: min(280px, calc(100vw - 16px));
+        padding: 0.55rem 0.75rem 0.6rem;
+        border-radius: 8px;
+        background: var(--texto);
+        color: #fff;
+        font-size: 0.9375rem;
         line-height: 1.35;
+        box-shadow: var(--sombra);
         pointer-events: none;
 }
 .dica-titulo {
-        font-weight: 700;
-        margin-bottom: 4px;
+        font-weight: 600;
+        margin-bottom: 0.15rem;
 }
 .dica-linha {
         display: flex;
         align-items: baseline;
-        gap: 6px;
-        margin: 1px 0;
-}
-.dica-linha.forte {
-        font-weight: 700;
+        gap: 0.4rem;
 }
 .dica-chave {
-        display: inline-block;
         flex: none;
         align-self: center;
-}
-.dica-chave.rect {
         width: 10px;
         height: 10px;
         border-radius: 2px;
-}
-.dica-chave.ponto {
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-}
-.dica-chave.traco {
-        width: 12px;
-        height: 3px;
-        border-radius: 2px;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7);
 }
 .dica-valor {
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-}
-.dica-rotulo {
-        color: var(--texto2);
-        font-weight: 400;
+        flex: none;
+        font-weight: 700;
 }
 .dica-nota {
-        color: var(--texto2);
-        font-size: 0.8rem;
-        margin-top: 4px;
-        padding-top: 4px;
-        border-top: 1px solid var(--grade);
+        margin-top: 0.2rem;
+        font-size: 0.875rem;
+        color: #e0dcd6;
 }
 
-/* 15. Telas estreitas ------------------------------------------------------------ */
-@media (max-width: 980px) {
-        .grade-graficos, .lado-a-lado {
-                grid-template-columns: minmax(0, 1fr);
-        }
-        .mapa-layout, .mapa-inicio-grade {
-                grid-template-columns: minmax(0, 1fr);
-        }
-        .mapa-info {
-                height: auto;
-                min-height: 0;
-                max-height: none;
-        }
-        .mapa-inicio {
-                height: 420px;
+/* 11. Telas maiores -------------------------------------------------------------------- */
+@media (min-width: 480px) {
+        .mapa {
+                height: clamp(360px, 70vw, 560px);
         }
 }
-@media (max-width: 640px) {
+@media (min-width: 640px) {
+        .mapa-explorar {
+                width: auto;
+        }
+        .cartoes-2 {
+                grid-template-columns: 1fr 1fr;
+        }
+        .atalhos {
+                grid-template-columns: 1fr 1fr;
+        }
+        .rodape ul {
+                columns: 1;
+        }
+        .rodape-grade {
+                grid-template-columns: 3fr 2fr;
+                gap: 3rem;
+        }
+}
+@media (min-width: 768px) {
         .largura {
-                padding: 0 14px;
+                padding: 0 2rem;
         }
-        h1, .abertura h1 {
-                font-size: 1.6rem;
+        .topo-interno {
+                padding: 0 2rem;
         }
-        .numero-grande {
-                font-size: 2.6rem;
+        .abertura {
+                padding-top: 3.5rem;
         }
-        .mapa-grande {
-                height: 68vh;
-                min-height: 380px;
+        .cartoes-3 {
+                grid-template-columns: repeat(3, 1fr);
         }
-        /* No celular, a legenda do mapa grande vira um botão que abre e
-           recolhe, e ocupa no máximo metade da altura do mapa */
-        .mapa-legenda {
-                max-width: calc(100vw - 96px);
-                max-height: 46vh;
+        .cartoes-4 {
+                grid-template-columns: repeat(4, 1fr);
+        }
+        .lugar-controles-grade {
+                grid-template-columns: auto minmax(12rem, 15rem);
+                gap: 1rem;
+        }
+        .lugar-controles .botoes button {
+                min-width: 4.5rem;
+        }
+        .cartoes-6 {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0.75rem;
+        }
+        .cartoes-6 .cartao-numero .valor {
+                font-size: 1.75rem;
+        }
+        .frase {
+                font-size: 1.5rem;
+        }
+        .bloco h2 {
+                font-size: 1.875rem;
+        }
+        .capitulo h2 {
+                font-size: 2rem;
+        }
+        .mapa {
+                height: 520px;
+        }
+        .escolas li {
+                grid-template-columns: minmax(0, 1fr) minmax(8rem, 14rem) auto;
+                grid-template-areas: "nome medidor valor" "meta medidor valor";
+                column-gap: 1.25rem;
+                align-items: center;
+        }
+        .escola-nome {
+                grid-area: nome;
+        }
+        .escola-meta {
+                grid-area: meta;
+        }
+        .escola-medidor {
+                grid-area: medidor;
+                margin: 0;
+        }
+        .escola-valor {
+                grid-area: valor;
+                min-width: 9rem;
+                text-align: right;
+        }
+}
+@media (min-width: 900px) {
+        .duas-colunas {
+                grid-template-columns: 1fr 1fr;
+                gap: 3.5rem;
+        }
+        .atalhos {
+                grid-template-columns: repeat(5, 1fr);
+        }
+}
+@media (min-width: 1024px) {
+        /* A abertura: a coluna do texto à esquerda, o mapa no resto da
+           tela (a altura que sobra abaixo do cabeçalho, com o botão de
+           mover e a seta embaixo) */
+        .abertura-mapa {
+                padding-top: 1.5rem;
+        }
+        .abertura-mapa-grade {
+                grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+                grid-template-areas: "titulo mapa" "lead mapa" "busca mapa" "painel mapa";
+                grid-template-rows: auto auto auto 1fr;
+                column-gap: 2.5rem;
+                row-gap: 1.1rem;
+                padding: 0 2rem;
+        }
+        .abertura-mapa-caixa {
+                margin: 0;
+        }
+        .abertura-mapa .mapa {
+                height: max(480px, calc(100svh - 56px - 8.5rem));
+        }
+        .abertura-mapa .mapa-moldura {
+                border: 1px solid var(--linha);
+                border-radius: var(--raio);
+        }
+        .abertura-mapa .mapa-barra {
                 padding: 0;
         }
-        .mapa-legenda .leg-corpo {
-                padding: 2px 10px 8px;
+        .abertura-mapa .busca-exemplos {
+                flex-wrap: wrap;
+                margin: 0.6rem 0 0;
+                padding: 0;
+                overflow: visible;
         }
-        .leg-alternar {
+        .abertura-lead .lead {
+                font-size: 1.0625rem;
+        }
+        .cartoes-6 .cartao-numero .valor {
+                font-size: 1.875rem;
+        }
+        .achado {
+                padding: 5rem 0;
+        }
+        .achado-grade,
+        .capitulo-grade {
+                grid-template-columns: 5fr 6fr;
+                gap: 5rem;
+                align-items: center;
+        }
+        .capitulo-grade {
+                align-items: start;
+        }
+        .capitulo {
+                padding: 4.5rem 0;
+        }
+        .bloco {
+                padding: 3.5rem 0;
+        }
+        .cartoes-3 .cartao-numero .valor {
+                font-size: 2.125rem;
+        }
+        .mapa {
+                height: 600px;
+        }
+        .mapa-solto .mapa {
+                height: min(calc(100svh - 9.5rem), 820px);
+        }
+}
+@media (min-width: 1200px) {
+        .achado {
+                min-height: min(92svh, 760px);
+        }
+}
+/* O menu em linha só a partir de 1.280 px: os sete itens e o nome do site
+   precisam de cerca de 1.160 px */
+@media (min-width: 1280px) {
+        .menu-botao {
+                display: none;
+        }
+        .menu {
                 display: block;
-                width: 100%;
-                min-height: 40px;
-                padding: 6px 12px;
-                border: 0;
-                background: transparent;
-                color: var(--texto, #2b2b2b);
-                font: inherit;
-                font-weight: 700;
-                text-align: left;
-                cursor: pointer;
-        }
-        .leg-alternar::after {
-                content: " \25B4";
-        }
-        .mapa-legenda.recolhida .leg-alternar::after {
-                content: " \25BE";
-        }
-        .mapa-legenda.recolhida .leg-corpo {
-                display: none;
-        }
-        .topo {
                 position: static;
-        }
-}
-/* Impressão: sem o topo fixo, sem os controles */
-@media print {
-        .topo, .rodape, .controles, .acoes, .busca, .linha-baixar {
-                display: none;
-        }
-        .cartao {
+                border: 0;
                 box-shadow: none;
-                break-inside: avoid;
+        }
+        .menu ul {
+                display: flex;
+                gap: 1.4rem;
+                padding: 0;
+        }
+        .menu a {
+                min-height: 56px;
+                border: 0;
+                font-size: 0.9375rem;
+                white-space: nowrap;
+        }
+        .menu a[aria-current="page"] {
+                padding-left: 0;
+                box-shadow: inset 0 -3px 0 var(--malva);
         }
 }
-/* Alto contraste do Windows: as marcas ganham contorno */
-@media (forced-colors: active) {
-        .leg-cor, .legenda-marca, .dica-chave {
-                forced-color-adjust: none;
-                border: 1px solid CanvasText;
+
+/* 12. Movimento (só para quem não pediu menos movimento) ------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+        html {
+                scroll-behavior: smooth;
+        }
+        /* As barras crescem a partir da base quando o achado entra na tela */
+        .achado .g-cresce,
+        .capitulo .g-cresce {
+                transform-box: fill-box;
+                transform-origin: left center;
+                transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+        }
+        .achado:not(.entrou) .g-cresce,
+        .capitulo:not(.entrou) .g-cresce {
+                transform: scaleX(0);
+        }
+        /* Os quadradinhos e as faixas aparecem um depois do outro */
+        .achado .g-surge {
+                transition: opacity 0.5s ease;
+        }
+        .achado:not(.entrou) .g-surge {
+                opacity: 0;
+        }
+        /* As linhas se desenham da esquerda para a direita */
+        .achado .g-traco {
+                stroke-dasharray: 1;
+                stroke-dashoffset: 0;
+                transition: stroke-dashoffset 1.2s ease;
+        }
+        .achado:not(.entrou) .g-traco {
+                stroke-dashoffset: 1;
+        }
+        .achado .g-ponto,
+        .achado .g-valor {
+                transition: opacity 0.5s ease 0.5s;
+        }
+        .achado:not(.entrou) .g-linhas .g-ponto,
+        .achado:not(.entrou) .g-linhas .g-valor {
+                opacity: 0;
+        }
+        /* O texto do achado sobe um pouco ao entrar */
+        .achado .achado-texto {
+                transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+        .achado:not(.entrou) .achado-texto {
+                opacity: 0;
+                transform: translateY(16px);
+        }
+        .seta-rolar .seta {
+                animation: desce 1.6s ease-in-out infinite;
+        }
+}
+@keyframes desce {
+        0%,
+        100% {
+                transform: translateY(0);
+        }
+        50% {
+                transform: translateY(5px);
+        }
+}
+
+/* 13. Listas de escolha, curva e cascata ---------------------------------------------- */
+/* A lista de escolha (o <select> do navegador), com a seta desenhada */
+.seletor {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        min-width: 0;
+}
+.seletor-rotulo {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        line-height: 1.25;
+}
+.seletor select {
+        width: 100%;
+        min-height: 44px;
+        padding: 0 2.25rem 0 0.8rem;
+        border: 1px solid var(--linha-forte);
+        border-radius: 10px;
+        background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%231e1e1e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E") right 0.85rem center / 12px 8px no-repeat;
+        color: var(--texto);
+        font-family: inherit;
+        font-size: 1rem;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        -webkit-appearance: none;
+        appearance: none;
+        cursor: pointer;
+}
+.seletor select:focus-visible {
+        outline-offset: 1px;
+}
+/* A curva acumulada: a faixa dos 30 minutos, a linha do minuto e a régua */
+.g-faixa30 {
+        fill: #edf2ee;
+}
+.achado-alt .g-faixa30,
+.bloco-alt .g-faixa30 {
+        fill: #e6ece6;
+}
+.g-fio-curva {
+        stroke: var(--texto);
+        stroke-dasharray: 3 3;
+}
+.g-curva {
+        cursor: pointer;
+        touch-action: pan-y;
+}
+.regua-caixa {
+        margin-top: 0.75rem;
+}
+.regua-rotulo {
+        display: block;
+        font-size: 1rem;
+}
+.regua-valor {
+        font-size: 1.25rem;
+}
+.regua {
+        display: block;
+        width: 100%;
+        height: 44px;
+        margin: 0;
+        accent-color: var(--malva);
+        cursor: pointer;
+}
+.curva-leitura {
+        display: grid;
+        gap: 0.25rem;
+        max-width: 26rem;
+        margin: 0.25rem 0 0;
+        padding: 0;
+        list-style: none;
+}
+.curva-leitura li {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+}
+.curva-leitura strong {
+        margin-left: auto;
+        font-size: 1.125rem;
+        font-variant-numeric: tabular-nums;
+}
+/* A cascata: a linha que liga um passo ao seguinte */
+.g-liga {
+        stroke: #a39e95;
+        stroke-width: 1;
+        stroke-dasharray: 2 3;
+}
+
+/* 14. Explorar o mapa ---------------------------------------------------------------- */
+/* O rodapé sai: o mapa é a página */
+.pagina-do-mapa .rodape {
+        display: none;
+}
+.explorar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "topo" "mapa" "baixo";
+}
+.explorar-topo {
+        grid-area: topo;
+        min-width: 0;
+        padding: 1rem 1rem 0.75rem;
+}
+.explorar-topo h1 {
+        font-size: 1.625rem;
+}
+.explorar-intro {
+        margin: 0.35rem 0 0.75rem;
+        font-size: 0.9375rem;
+        line-height: 1.4;
+        color: var(--texto2);
+}
+.explorar-controles {
+        display: grid;
+        gap: 0.6rem;
+}
+.explorar-linha {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0.5rem;
+        align-items: end;
+}
+.explorar-controles .busca-rotulo {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        margin-bottom: 0.3rem;
+}
+.explorar-controles .busca input {
+        height: 48px;
+}
+.explorar-controles .busca-lupa {
+        top: 14px;
+}
+.explorar-mapa {
+        grid-area: mapa;
+        position: relative;
+        min-width: 0;
+}
+.explorar-mapa .mapa {
+        height: 62svh;
+        min-height: 340px;
+        border-top: 1px solid var(--linha);
+        border-bottom: 1px solid var(--linha);
+}
+.explorar-estado {
+        position: absolute;
+        left: 50%;
+        bottom: 12px;
+        z-index: 900;
+        max-width: calc(100% - 2rem);
+        transform: translateX(-50%);
+        text-align: center;
+}
+.explorar-estado p {
+        margin: 0;
+        padding: 0.45rem 0.8rem;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.95);
+        box-shadow: 0 1px 6px rgba(30, 30, 30, 0.18);
+        font-size: 0.9375rem;
+}
+.explorar-baixo {
+        grid-area: baixo;
+        min-width: 0;
+        padding: 0.75rem 1rem 2rem;
+}
+.explorar-baixo .mapa-legenda {
+        margin-top: 0;
+}
+@media (min-width: 1024px) {
+        .explorar {
+                grid-template-columns: 380px minmax(0, 1fr);
+                grid-template-rows: auto minmax(0, 1fr);
+                grid-template-areas: "topo mapa" "baixo mapa";
+                height: calc(100svh - 57px);
+        }
+        .explorar-topo,
+        .explorar-baixo {
+                border-right: 1px solid var(--linha);
+                background: #fff;
+        }
+        .explorar-topo {
+                padding: 1.25rem 1.5rem 0.75rem;
+        }
+        .explorar-baixo {
+                overflow-y: auto;
+                padding: 0.75rem 1.5rem 1.5rem;
+        }
+        .explorar-mapa .mapa {
+                height: calc(100svh - 57px);
+                border: 0;
+        }
+}
+
+/* 15. Comparar -------------------------------------------------------------------- */
+.fichas-lugares {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin: 1.25rem 0 1rem;
+        padding: 0;
+        list-style: none;
+}
+.ficha-lugar {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 44px;
+        padding: 0 0.15rem 0 0.85rem;
+        border: 1px solid var(--linha-forte);
+        border-radius: 22px;
+        background: #fff;
+}
+.ficha-lugar a {
+        min-width: 44px;
+        padding: 0.6rem 0.6rem 0.6rem 0;
+        font-weight: 600;
+        text-decoration: none;
+}
+.ficha-lugar a:hover {
+        text-decoration: underline;
+}
+.ficha-tirar {
+        width: 44px;
+        height: 44px;
+        margin-left: -0.5rem;
+        border: 0;
+        border-radius: 50%;
+        background: none;
+        color: var(--texto2);
+        font-size: 1.5rem;
+        line-height: 1;
+        cursor: pointer;
+}
+.ficha-tirar:hover {
+        background: var(--trilho);
+        color: var(--texto);
+}
+.comparar-busca {
+        max-width: 34rem;
+}
+.comparar-graficos {
+        display: grid;
+        gap: 2.5rem;
+}
+.comparar-graficos > * {
+        min-width: 0;
+}
+.tabela-comparar th .chave {
+        display: inline-block;
+        vertical-align: -1px;
+}
+.tabela-comparar tbody th {
+        min-width: 11rem;
+}
+@media (min-width: 900px) {
+        .comparar-graficos {
+                grid-template-columns: 1fr 1fr;
+                gap: 3rem 3.5rem;
+        }
+}
+
+/* 16. Baixar os dados ---------------------------------------------------------------- */
+.dados-controles {
+        display: grid;
+        gap: 1rem;
+}
+.dados-resumo {
+        margin: 1.5rem 0 0.75rem;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+}
+.lista-colunas dt code {
+        font-family: ui-monospace, Consolas, "Courier New", monospace;
+        font-size: 0.9375rem;
+}
+@media (min-width: 640px) {
+        .dados-controles {
+                grid-template-columns: 1fr 1fr;
+        }
+}
+
+/* 17. Como se mede ------------------------------------------------------------------ */
+.sumario ol {
+        margin: 1.5rem 0 0;
+        padding-left: 1.5rem;
+}
+.sumario li {
+        break-inside: avoid;
+}
+.sumario a {
+        display: inline-block;
+        min-width: 44px;
+        padding: 0.6rem 0;
+        font-weight: 600;
+}
+.metodo-parte {
+        padding: 2.5rem 0;
+        scroll-margin-top: 0.5rem;
+}
+.metodo-alt {
+        background: var(--fundo-alt);
+}
+.metodo-parte h2 {
+        margin-bottom: 1rem;
+        font-size: 1.625rem;
+        line-height: 1.18;
+}
+.metodo-parte h3 {
+        margin: 1.75rem 0 0.75rem;
+        font-size: 1.25rem;
+}
+.metodo-figura {
+        max-width: 960px;
+        margin: 1.75rem auto 0;
+}
+.metodo-figura img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--linha);
+        border-radius: 8px;
+        background: #fff;
+}
+.lista-definicoes dt {
+        margin-top: 1rem;
+        font-weight: 700;
+}
+.lista-definicoes dd {
+        margin: 0.2rem 0 0;
+}
+.lista-situacoes {
+        display: grid;
+        gap: 0.6rem;
+        margin: 1rem 0;
+        padding: 0;
+        list-style: none;
+}
+.lista-situacoes li {
+        position: relative;
+        padding: 0.7rem 0.9rem 0.75rem 1.5rem;
+        border: 1px solid var(--linha);
+        border-radius: 10px;
+        background: #fff;
+}
+.lista-situacoes li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 8px;
+        border-radius: 10px 0 0 10px;
+        background: var(--cor);
+}
+.limitacoes,
+.fontes {
+        padding-left: 1.4rem;
+}
+.limitacoes li,
+.fontes li {
+        margin-bottom: 0.6rem;
+}
+.citacao {
+        padding: 0.9rem 1rem;
+        border-left: 4px solid var(--malva);
+        border-radius: 8px;
+        background: var(--fundo-alt);
+}
+@media (min-width: 640px) {
+        .sumario ol {
+                columns: 2;
+                column-gap: 2.5rem;
+        }
+}
+@media (min-width: 1024px) {
+        .metodo-parte {
+                padding: 3.5rem 0;
+        }
+}
+
+/* Na tela grande, o número principal do lugar e os seis cartões ficam lado
+   a lado, para que a primeira tela mostre os dois */
+@media (min-width: 1024px) {
+        .bloco-destaque {
+                display: grid;
+                grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+                column-gap: 3rem;
+                align-items: start;
+                max-width: 1120px;
+                margin: 0 auto;
+                padding-left: 1rem;
+                padding-right: 1rem;
+        }
+        .bloco-destaque > .largura {
+                max-width: none;
+                padding: 0;
+        }
+        .bloco-destaque .cartoes-6 {
+                grid-template-columns: 1fr 1fr;
+                margin-top: 0.5rem;
         }
 }

@@ -1,23 +1,28 @@
 /* =============================================================================
    graficos.js
 
-   Os gráficos do site, em SVG desenhado aqui mesmo (sem biblioteca):
-     barras100   barras horizontais empilhadas que somam 100% (faixas de
-                 tempo, decomposição, acesso à malha): uma barra por linha
-     pontos      um ponto por série em cada linha, ligados por um traço
-                 (evolução 2010-2022-2025, um ponto por ano)
-     curvas      linhas da proporção acumulada da demanda por minuto de
-                 caminhada, com a linha vertical que acompanha o mouse
-     colunas     colunas de uma série (escolas e matrículas por ano)
-     faixa       distribuição dos lugares de um mesmo nível numa reta, com
-                 o lugar escolhido em destaque e a referência (a UF)
+   Os gráficos do site, desenhados em SVG, sem biblioteca: cada função recebe
+   o elemento onde desenhar e os dados, mede a largura disponível e desenha
+   nessa largura (a letra fica sempre do mesmo tamanho, no celular e no
+   computador). Ao mudar a largura da janela, a página chama de novo.
 
-   Regras (as do guia de visualização): marcas finas; 2 px de espaço em
-   branco entre partes vizinhas e anel branco em volta dos pontos; grade e
-   eixos em linha fina e clara; rótulo de valor só onde cabe; legenda
-   sempre que há duas séries ou mais; a dica (mouse ou teclado) completa,
-   e cada gráfico tem a sua tabela com os mesmos números ("Ver os números").
-   O texto usa as cores de texto, nunca a cor da série.
+     G.quadrados   100 quadradinhos (de cada 100 pessoas, quantas)
+     G.barras      barras horizontais, com o nome acima e o valor na ponta
+     G.segmentada  uma barra só, repartida (as cinco situações)
+     G.empilhadas  várias barras repartidas (as faixas de tempo)
+     G.linhas      linhas no tempo (2010, 2022, 2025)
+     G.situacoes   as cinco situações: a barra repartida e a lista
+     G.curva       a curva acumulada (0 a 120 minutos), com a régua do
+                   minuto escolhido
+     G.cascata     de um valor a outro, em passos (a mudança de 2010 a
+                   2025)
+     G.legenda     a legenda, em HTML
+     G.tabela      a alternativa em tabela, recolhida embaixo do gráfico
+
+   Regras comuns: o texto fica sempre na cor do texto (a cor é da marca ao
+   lado, nunca da letra); o valor vai escrito na ponta ou dentro da marca;
+   toda marca responde ao toque, ao mouse e ao teclado com uma dica; todo
+   gráfico tem a tabela dos mesmos números.
    ============================================================================= */
 (function () {
         "use strict";
@@ -25,709 +30,858 @@
         var EJA = window.EJA;
         var el = EJA.el;
         var svg = EJA.svg;
-        var G = EJA.graf = {};
-        var COR_TEXTO = "#1e1e1e";
-        var COR_TEXTO2 = "#5c5c5c";
-        var COR_GRADE = "#e6e3dd";
+        var G = EJA.graficos = {};
+        var LETRA = "\"Source Sans 3\", \"Segoe UI\", Arial, sans-serif";
 
-        // 1. Utilidades ------------------------------------------------------
-        var ctxMedida = document.createElement("canvas").getContext("2d");
-        // Largura de um texto, em pixels, na letra do site
-        G.largura = function (texto, tamanho, peso) {
-                ctxMedida.font = (peso || 400) + " " + tamanho +
-                        "px 'Source Sans 3', 'Segoe UI', sans-serif";
-                return ctxMedida.measureText(texto).width;
-        };
-        function luminancia(hex) {
-                var c = [1, 3, 5].map(function (k) {
-                        var v = parseInt(hex.substr(k, 2), 16) / 255;
-                        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-                });
-                return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        // A largura de um texto na tela, em pixels (para saber se cabe)
+        var tela = document.createElement("canvas").getContext("2d");
+        function largura(texto, px, peso) {
+                tela.font = (peso || 400) + " " + px + "px " + LETRA;
+                return tela.measureText(texto).width;
         }
-        // O texto sobre um preenchimento: branco ou quase preto, o de maior
-        // contraste
-        G.textoSobre = function (hex) {
-                var l = luminancia(hex);
-                var cBranco = 1.05 / (l + 0.05);
-                var cPreto = (l + 0.05) / (luminancia(COR_TEXTO) + 0.05);
-                return cBranco >= cPreto ? "#ffffff" : COR_TEXTO;
-        };
-        // Largura útil de um elemento já na página
         function larguraDe(alvo) {
-                return Math.max(280, Math.floor(alvo.getBoundingClientRect().width));
+                return Math.max(220, Math.floor(alvo.getBoundingClientRect().width));
+        }
+        // Quebra um texto em linhas que cabem numa largura
+        function quebrar(texto, px, peso, max) {
+                var palavras = String(texto).split(" ");
+                var linhas = [];
+                var atual = "";
+                palavras.forEach(function (p) {
+                        var tenta = atual ? atual + " " + p : p;
+                        if (atual && largura(tenta, px, peso) > max) {
+                                linhas.push(atual);
+                                atual = p;
+                        } else {
+                                atual = tenta;
+                        }
+                });
+                if (atual) {
+                        linhas.push(atual);
+                }
+                return linhas;
+        }
+        // Um retângulo com as pontas da direita arredondadas (a ponta do
+        // dado) e a base reta
+        function barraPonta(x, y, w, h, r) {
+                r = Math.min(r, w, h / 2);
+                return "M" + x + "," + y + "h" + (w - r) + "a" + r + "," + r + " 0 0 1 " + r + "," + r +
+                        "v" + (h - 2 * r) + "a" + r + "," + r + " 0 0 1 " + (-r) + "," + r +
+                        "h" + (-(w - r)) + "z";
         }
 
-        // A moldura de um gráfico: título, frase, área do desenho, legenda e
-        // a tabela com os mesmos números (aberta pelo botão)
-        G.moldura = function (alvo, opc) {
-                var fig = el("figure", {classe: "grafico"});
-                if (opc.titulo) {
-                        fig.appendChild(el(opc.nivelTitulo || "h3", {classe: "grafico-titulo",
-                                                                    texto: opc.titulo}));
-                }
-                if (opc.frase) {
-                        fig.appendChild(el("p", {classe: "grafico-frase", texto: opc.frase}));
-                }
-                var area = el("div", {classe: "grafico-area"});
-                fig.appendChild(area);
-                var leg = el("div", {classe: "legenda"});
-                fig.appendChild(leg);
-                if (opc.tabela) {
-                        var tab = G.tabelaSimples(opc.tabela.cab, opc.tabela.linhas,
-                                                  opc.titulo);
-                        tab.hidden = true;
-                        var botao = el("button", {type: "button", classe: "ver-tabela",
-                                                  "aria-expanded": "false",
-                                                  texto: "Ver os números"});
-                        botao.addEventListener("click", function () {
-                                tab.hidden = !tab.hidden;
-                                botao.setAttribute("aria-expanded", String(!tab.hidden));
-                                botao.textContent = tab.hidden ? "Ver os números" :
-                                        "Esconder os números";
-                        });
-                        fig.appendChild(el("div", {classe: "grafico-rodape"}, [botao]));
-                        fig.appendChild(tab);
-                }
-                if (opc.nota) {
-                        fig.appendChild(el("p", {classe: "grafico-nota", texto: opc.nota}));
-                }
-                alvo.appendChild(fig);
-                return {fig: fig, area: area, leg: leg};
-        };
-        // (nTexto: quantas colunas do começo são texto, alinhadas à
-        // esquerda; as demais são números, alinhados à direita)
-        G.tabelaSimples = function (cab, linhas, legenda, nTexto) {
-                var nt = nTexto || 1;
-                var t = el("table", {classe: "tabela tabela-numeros"});
-                if (legenda) {
-                        t.appendChild(el("caption", {classe: "so-leitor", texto: legenda}));
-                }
-                t.appendChild(el("thead", null, el("tr", null, cab.map(function (c, k) {
-                        return el("th", {scope: "col", classe: k >= nt ? "num" : null, texto: c});
-                }))));
-                t.appendChild(el("tbody", null, linhas.map(function (l) {
-                        return el("tr", null, l.map(function (c, k) {
-                                return k === 0 ? el("th", {scope: "row", texto: c}) :
-                                        el("td", {classe: k >= nt ? "num" : null, texto: c});
+        // A legenda: uma lista com a cor e o nome de cada série.
+        // itens: [{nome, cor, forma ("quadro" | "linha" | "ponto" | "anel")}]
+        G.legenda = function (itens, classe) {
+                return el("ul", {classe: "legenda" + (classe ? " " + classe : "")},
+                        itens.map(function (it) {
+                                return el("li", null, [
+                                        el("span", {classe: "chave chave-" + (it.forma || "quadro"),
+                                                    style: "--cor:" + it.cor, "aria-hidden": "true"}),
+                                        el("span", {texto: it.nome})
+                                ]);
                         }));
-                })));
-                return el("div", {classe: "tabela-rolagem"}, t);
         };
-        // Legenda: itens com a marca (retângulo para barras e áreas, traço
-        // para linhas, ponto para pontos) e o nome em cor de texto
-        G.legenda = function (alvo, itens) {
+
+        // A alternativa em tabela: os mesmos números do gráfico, recolhidos.
+        // cabecalho: [textos]; linhas: [[textos]], a primeira coluna é o nome
+        G.tabela = function (titulo, cabecalho, linhas) {
+                var tab = el("table", {classe: "tabela"}, [
+                        el("caption", {texto: titulo}),
+                        el("thead", null, el("tr", null, cabecalho.map(function (c, k) {
+                                return el("th", {scope: "col", classe: k ? "num" : null, texto: c});
+                        }))),
+                        el("tbody", null, linhas.map(function (l) {
+                                return el("tr", null, l.map(function (c, k) {
+                                        return k === 0 ? el("th", {scope: "row", texto: c}) :
+                                                el("td", {classe: "num", texto: c});
+                                }));
+                        }))
+                ]);
+                return el("details", {classe: "dados-tabela"}, [
+                        el("summary", {texto: "Ver os dados em tabela"}),
+                        el("div", {classe: "tabela-rolagem"}, tab)
+                ]);
+        };
+
+        // 1. Cem quadradinhos ------------------------------------------------
+        // partes: [{nome, n (quantos dos 100), cor, apoio (texto da dica)}]
+        G.quadrados = function (alvo, partes, opc) {
+                opc = opc || {};
                 EJA.limpar(alvo);
-                var ul = el("ul", {classe: "legenda-lista"});
-                itens.forEach(function (it) {
-                        ul.appendChild(el("li", null, [
-                                el("span", {classe: "legenda-marca " + (it.forma || "rect"),
-                                            "aria-hidden": "true",
-                                            style: it.forma === "vazado" ? "border-color:" + it.cor :
-                                                    "background:" + it.cor}),
-                                el("span", {texto: it.nome})
-                        ]));
-                });
-                alvo.appendChild(ul);
-        };
-        // Retângulo com cantos arredondados só na ponta (a base fica reta)
-        function colunaArredondada(x, y, w, h, r) {
-                r = Math.min(r, h, w / 2);
-                return "M" + x + "," + (y + h) + "V" + (y + r) +
-                        "Q" + x + "," + y + " " + (x + r) + "," + y +
-                        "H" + (x + w - r) +
-                        "Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + r) +
-                        "V" + (y + h) + "Z";
-        }
-        // Eixo horizontal de 0 a 100% (grade vertical fina e rótulos)
-        function eixoX(g, x0, larg, y0, y1, marcas, fmtMarca) {
-                marcas.forEach(function (m) {
-                        var x = x0 + m * larg;
-                        g.appendChild(svg("line", {x1: x, x2: x, y1: y0, y2: y1,
-                                                   stroke: COR_GRADE, "stroke-width": 1}));
-                        g.appendChild(svg("text", {x: x, y: y1 + 14, "text-anchor": m === 0 ? "start" :
-                                                           (m === 1 ? "end" : "middle"),
-                                                   classe: "eixo-texto", texto: fmtMarca(m)}));
-                });
-        }
-
-        // 2. Barras empilhadas de 100% ----------------------------------------
-        // opc: {titulo, frase, categorias: [{nome, cor}], linhas: [{rotulo,
-        // partes: [proporções na ordem das categorias], base (pessoas)}],
-        // baseNome, nota}
-        G.barras100 = function (alvo, opc) {
-                var cab = [""].concat(opc.categorias.map(function (c) {
-                        return c.nome;
-                }));
-                var m = G.moldura(alvo, {
-                        titulo: opc.titulo, frase: opc.frase, nota: opc.nota,
-                        tabela: {cab: cab, linhas: opc.linhas.map(function (l) {
-                                return [l.rotulo].concat(l.partes.map(function (v) {
-                                        return EJA.fmt.pct(v, 1);
+                // Vinte colunas de cinco, preenchidas coluna a coluna: cabe
+                // inteiro na tela do celular e se lê como uma barra
+                var W = Math.min(larguraDe(alvo), 560);
+                var vao = 3;
+                var lado = Math.floor((W - 19 * vao) / 20);
+                var tam = 20 * lado + 19 * vao;
+                var alt = 5 * lado + 4 * vao;
+                var s = svg("svg", {width: tam, height: alt, viewBox: "0 0 " + tam + " " + alt,
+                                    classe: "g g-quadrados", role: "img",
+                                    "aria-label": opc.rotulo || null});
+                var k = 0;
+                partes.forEach(function (p, j) {
+                        var grupo = svg("g", {classe: "g-parte", tabindex: "0", role: "img",
+                                              "aria-label": p.n + " de cada 100: " + p.nome});
+                        for (var q = 0; q < p.n && k < 100; q++, k++) {
+                                grupo.appendChild(svg("rect", {
+                                        x: Math.floor(k / 5) * (lado + vao),
+                                        y: (k % 5) * (lado + vao),
+                                        width: lado,
+                                        height: lado,
+                                        rx: 3,
+                                        fill: p.cor,
+                                        classe: "g-surge",
+                                        style: "transition-delay:" + (k * 9) + "ms"
                                 }));
-                        })}
+                        }
+                        EJA.comDica(grupo, function () {
+                                return {titulo: p.n + " de cada 100",
+                                        linhas: [{valor: p.apoio || "", rotulo: p.nome, cor: p.cor}]};
+                        }, function (sim) {
+                                s.classList.toggle("g-realce", sim);
+                                grupo.classList.toggle("g-ativa", sim);
+                        });
+                        s.appendChild(grupo);
+                        void j;
                 });
-                var W = larguraDe(m.area);
-                var rotW = Math.min(W * 0.4, 12 + Math.max.apply(null, opc.linhas.map(function (l) {
-                        return G.largura(l.rotulo, 13, 400);
-                })));
-                var barW = W - rotW - 6;
-                var altBarra = 28;
-                var passo = 38;
-                var H = opc.linhas.length * passo + 22;
+                alvo.appendChild(s);
+        };
+
+        // 2. Barras horizontais ----------------------------------------------
+        // linhas: [{nome, valor, texto (o valor escrito), cor, apoio: [{valor,
+        // rotulo}] (linhas a mais na dica), href (a linha vira um link),
+        // fraca (barra de comparação, mais clara)}]
+        // opc: {max, rotulo (para o leitor de tela)}
+        G.barras = function (alvo, linhas, opc) {
+                opc = opc || {};
+                EJA.limpar(alvo);
+                var W = larguraDe(alvo);
+                var max = opc.max || Math.max.apply(null, linhas.map(function (l) {
+                        return l.valor || 0;
+                })) || 1;
+                var reserva = Math.max.apply(null, linhas.map(function (l) {
+                        return largura(l.texto, 16, 700);
+                })) + 12;
+                var util = W - reserva;
+                var hNome = 22;
+                var hBarra = 20;
+                var passo = hNome + hBarra + 16;
+                var H = linhas.length * passo - 12;
                 var s = svg("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H,
-                                    role: "img", "aria-label": (opc.titulo || "") +
-                                    ". Os números estão na tabela abaixo do gráfico."});
-                var grade = svg("g");
-                s.appendChild(grade);
-                eixoX(grade, rotW, barW, 0, opc.linhas.length * passo - 6,
-                      [0, 0.25, 0.5, 0.75, 1], function (x) {
-                              return EJA.fmt.pct(x, 0);
-                      });
-                opc.linhas.forEach(function (l, k) {
-                        var y = k * passo + 2;
-                        var g = svg("g", {classe: "barra-linha", tabindex: 0,
-                                          "aria-label": l.rotulo + ": " + opc.categorias.map(function (c, j) {
-                                                  return c.nome + " " + EJA.fmt.pct(l.partes[j], 1);
-                                          }).join("; ")});
-                        g.appendChild(svg("text", {x: rotW - 10, y: y + altBarra / 2,
-                                                   "text-anchor": "end", "dominant-baseline": "central",
-                                                   classe: "rotulo-linha", texto: l.rotulo}));
-                        var soma = l.partes.reduce(function (a, b) {
-                                return a + (b || 0);
-                        }, 0);
-                        if (!(soma > 0)) {
-                                g.appendChild(svg("text", {x: rotW, y: y + altBarra / 2,
-                                                           "dominant-baseline": "central",
-                                                           classe: "eixo-texto", texto: "sem demanda"}));
-                        }
-                        var x = rotW;
-                        var partesG = [];
-                        l.partes.forEach(function (v, j) {
-                                v = v || 0;
-                                var w = v * barW;
-                                if (w < 0.5) {
-                                        partesG.push(null);
-                                        return;
-                                }
-                                var cor = opc.categorias[j].cor;
-                                var wDes = Math.max(0.5, w - 2);
-                                var r = svg("rect", {x: x, y: y, width: wDes, height: altBarra,
-                                                     rx: Math.min(4, wDes / 2), fill: cor,
-                                                     classe: "marca"});
-                                g.appendChild(r);
-                                partesG.push(r);
-                                var txt = EJA.fmt.pct(v, 0);
-                                if (wDes >= G.largura(txt, 12, 600) + 12) {
-                                        g.appendChild(svg("text", {x: x + 6, y: y + altBarra / 2,
-                                                                   "dominant-baseline": "central",
-                                                                   fill: G.textoSobre(cor),
-                                                                   classe: "rotulo-dentro",
-                                                                   texto: txt}));
-                                }
-                                x += w;
-                        });
-                        // A dica mostra todas as partes da barra; a parte sob o
-                        // mouse vem em negrito
-                        var sob = -1;
-                        function conteudo() {
-                                return {
-                                        titulo: l.rotulo + (l.base !== undefined && l.base !== null ?
-                                                " · " + EJA.fmt.n(l.base) + " " + (opc.baseNome || "pessoas") : ""),
-                                        linhas: opc.categorias.map(function (c, j) {
-                                                var v = l.partes[j] || 0;
-                                                return {
-                                                        valor: EJA.fmt.pct(v, 1),
-                                                        rotulo: c.nome + (l.base ? " (" + EJA.fmt.n(v * l.base) + ")" : ""),
-                                                        cor: c.cor,
-                                                        forma: "rect",
-                                                        forte: j === sob
-                                                };
-                                        })
-                                };
-                        }
-                        partesG.forEach(function (r, j) {
-                                if (r) {
-                                        r.addEventListener("pointerenter", function () {
-                                                sob = j;
-                                        });
-                                }
-                        });
-                        EJA.comDica(g, conteudo, function (ativo) {
-                                g.classList.toggle("ativa", ativo);
-                                if (!ativo) {
-                                        sob = -1;
-                                }
-                        });
-                        s.appendChild(g);
-                });
-                m.area.appendChild(s);
-                G.legenda(m.leg, opc.categorias.map(function (c) {
-                        return {nome: c.nome, cor: c.cor, forma: "rect"};
-                }));
-                return m;
-        };
-
-        // 3. Pontos por linha (evolução por ano) -------------------------------
-        // opc: {titulo, frase, series: [{chave, nome, cor}], linhas: [{rotulo,
-        // valores: {chave: valor}}], formato, nota}. O valor da última série
-        // vem escrito ao lado do ponto
-        G.pontos = function (alvo, opc) {
-                var fmtV = opc.formato || function (v) {
-                        return EJA.fmt.pct(v, 0);
-                };
-                var m = G.moldura(alvo, {
-                        titulo: opc.titulo, frase: opc.frase, nota: opc.nota,
-                        tabela: {
-                                cab: [""].concat(opc.series.map(function (s) {
-                                        return s.nome;
-                                })),
-                                linhas: opc.linhas.map(function (l) {
-                                        return [l.rotulo].concat(opc.series.map(function (s) {
-                                                return fmtV(l.valores[s.chave]);
-                                        }));
-                                })
-                        }
-                });
-                var W = larguraDe(m.area);
-                var rotW = Math.min(W * 0.35, 12 + Math.max.apply(null, opc.linhas.map(function (l) {
-                        return G.largura(l.rotulo, 13, 400);
-                })));
-                var dir = 40;
-                var larg = W - rotW - dir;
-                var passo = 40;
-                var H = opc.linhas.length * passo + 24;
-                var s = svg("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img",
-                                    "aria-label": (opc.titulo || "") + ". Os números estão na tabela abaixo do gráfico."});
-                var grade = svg("g");
-                s.appendChild(grade);
-                eixoX(grade, rotW, larg, 0, opc.linhas.length * passo, [0, 0.25, 0.5, 0.75, 1],
-                      function (x) {
-                              return EJA.fmt.pct(x, 0);
-                      });
-                var ultima = opc.series[opc.series.length - 1];
-                opc.linhas.forEach(function (l, k) {
-                        var y = k * passo + passo / 2;
-                        var g = svg("g", {classe: "barra-linha", tabindex: 0,
-                                          "aria-label": l.rotulo + ": " + opc.series.map(function (sr) {
-                                                  return sr.nome + " " + fmtV(l.valores[sr.chave]);
-                                          }).join("; ")});
-                        g.appendChild(svg("text", {x: rotW - 10, y: y, "text-anchor": "end",
-                                                   "dominant-baseline": "central",
-                                                   classe: "rotulo-linha", texto: l.rotulo}));
-                        var xs = opc.series.map(function (sr) {
-                                var v = l.valores[sr.chave];
-                                return v === null || v === undefined ? null : rotW + v * larg;
-                        }).filter(function (x) {
-                                return x !== null;
-                        });
-                        if (xs.length > 1) {
-                                g.appendChild(svg("line", {x1: Math.min.apply(null, xs),
-                                                           x2: Math.max.apply(null, xs), y1: y, y2: y,
-                                                           stroke: COR_GRADE, "stroke-width": 6,
-                                                           "stroke-linecap": "round"}));
-                        }
-                        // Faixa transparente: o alvo do mouse é a linha inteira
-                        g.appendChild(svg("rect", {x: rotW, y: y - passo / 2, width: larg,
-                                                   height: passo, fill: "transparent"}));
-                        opc.series.forEach(function (sr) {
-                                var v = l.valores[sr.chave];
-                                if (v === null || v === undefined) {
-                                        return;
-                                }
-                                g.appendChild(svg("circle", {cx: rotW + v * larg, cy: y, r: 6,
-                                                             fill: sr.cor, stroke: "#ffffff",
-                                                             "stroke-width": 2, classe: "marca"}));
-                        });
-                        var vu = l.valores[ultima.chave];
-                        if (vu !== null && vu !== undefined) {
-                                var xu = rotW + vu * larg;
-                                var txt = fmtV(vu);
-                                var tw = G.largura(txt, 12, 600);
-                                var outros = xs.filter(function (x) {
-                                        return Math.abs(x - xu) > 0.5;
+                                    classe: "g g-barras", role: "group",
+                                    "aria-label": opc.rotulo || null});
+                linhas.forEach(function (l, k) {
+                        var y = k * passo;
+                        var w = l.valor > 0 ? Math.max(3, util * l.valor / max) : 0;
+                        var filhos = [
+                                svg("text", {x: 0, y: y + 15, classe: "g-rotulo" + (l.fraca ? "" : " g-forte"),
+                                             texto: l.nome}),
+                                svg("rect", {x: 0, y: y + hNome, width: util, height: hBarra,
+                                             classe: "g-trilho"}),
+                                w > 0 ? svg("path", {d: barraPonta(0, y + hNome, w, hBarra, 4),
+                                                     fill: l.cor, classe: "g-cresce"}) : null,
+                                svg("text", {x: w + 8, y: y + hNome + hBarra / 2 + 5.5, classe: "g-valor",
+                                             texto: l.texto}),
+                                // A área de toque: a linha inteira
+                                svg("rect", {x: 0, y: y, width: W, height: passo - 4,
+                                             fill: "transparent"})
+                        ];
+                        var rot = l.nome + ": " + l.texto;
+                        var grupo;
+                        if (l.href) {
+                                grupo = svg("a", {href: l.href, classe: "g-linha g-link",
+                                                  "aria-label": rot + ". Abrir a página deste lugar"},
+                                            filhos);
+                        } else {
+                                grupo = svg("g", {classe: "g-linha", tabindex: "0", role: "img",
+                                                  "aria-label": rot}, filhos);
+                                EJA.comDica(grupo, function () {
+                                        return {titulo: l.nome,
+                                                linhas: [{valor: l.texto, rotulo: opc.unidade || "",
+                                                          cor: l.cor}].concat(l.apoio || [])};
                                 });
-                                // À direita do ponto, se os outros pontos estão
-                                // todos à esquerda; à esquerda, se estão todos à
-                                // direita; senão, acima (o rótulo nunca fica
-                                // sobre o traço que liga os pontos)
-                                var direita = outros.every(function (x) {
-                                        return x < xu;
-                                }) && xu + tw + 12 < W;
-                                var esquerda = !direita && outros.every(function (x) {
-                                        return x > xu;
-                                }) && xu - tw - 12 > rotW;
-                                var aoLado = direita || esquerda;
-                                g.appendChild(svg("text", {
-                                        x: direita ? xu + 10 : (esquerda ? xu - 10 : xu),
-                                        y: aoLado ? y : y - 12,
-                                        "text-anchor": direita ? "start" : (esquerda ? "end" : "middle"),
-                                        "dominant-baseline": aoLado ? "central" : "auto",
-                                        classe: "rotulo-valor", texto: txt
-                                }));
                         }
-                        EJA.comDica(g, function () {
-                                return {
-                                        titulo: l.rotulo,
-                                        linhas: opc.series.map(function (sr) {
-                                                return {valor: fmtV(l.valores[sr.chave]), rotulo: sr.nome,
-                                                        cor: sr.cor, forma: "ponto"};
-                                        })
-                                };
-                        }, function (ativo) {
-                                g.classList.toggle("ativa", ativo);
-                        });
-                        s.appendChild(g);
+                        s.appendChild(grupo);
                 });
-                m.area.appendChild(s);
-                G.legenda(m.leg, opc.series.map(function (sr) {
-                        return {nome: sr.nome, cor: sr.cor, forma: "ponto"};
-                }));
-                return m;
+                alvo.appendChild(s);
         };
 
-        // 4. Curvas acumuladas ----------------------------------------------
-        // opc: {titulo, frase, series: [{nome, cor, valores: [121]}],
-        // referencias: [15, 30, 60], nota}
-        G.curvas = function (alvo, opc) {
-                var linhasTab = [15, 30, 45, 60, 90, 120].map(function (mi) {
-                        return ["até " + mi + " min"].concat(opc.series.map(function (sr) {
-                                return EJA.fmt.pct(sr.valores[mi], 1);
-                        }));
+        // As posições das partes de uma barra repartida: 2 px de vão entre
+        // elas; a parte maior que zero tem pelo menos 4 px, para se ver
+        function repartir(valores, W) {
+                var vao = 2;
+                var minimo = 4;
+                var vivos = valores.filter(function (v) {
+                        return v > 0;
+                }).length;
+                var util = W - vao * Math.max(0, vivos - 1);
+                var soma = valores.reduce(function (a, b) {
+                        return a + Math.max(0, b || 0);
+                }, 0) || 1;
+                var larg = valores.map(function (v) {
+                        return v > 0 ? util * v / soma : 0;
                 });
-                var m = G.moldura(alvo, {
-                        titulo: opc.titulo, frase: opc.frase, nota: opc.nota,
-                        tabela: {cab: ["Minutos a pé"].concat(opc.series.map(function (sr) {
-                                return sr.nome;
-                        })), linhas: linhasTab}
+                // O que as partes pequenas ganham sai da maior
+                var falta = 0;
+                larg = larg.map(function (w) {
+                        if (w > 0 && w < minimo) {
+                                falta += minimo - w;
+                                return minimo;
+                        }
+                        return w;
                 });
-                var W = larguraDe(m.area);
-                var H = 270;
-                var mg = {esq: 46, dir: 48, topo: 18, base: 40};
-                var lx = W - mg.esq - mg.dir;
-                var ly = H - mg.topo - mg.base;
-                function X(mi) {
-                        return mg.esq + mi / 120 * lx;
+                var maior = larg.indexOf(Math.max.apply(null, larg));
+                larg[maior] -= falta;
+                var x = 0;
+                return larg.map(function (w) {
+                        var r = {x: x, w: w};
+                        if (w > 0) {
+                                x += w + vao;
+                        }
+                        return r;
+                });
+        }
+
+        // 3. Uma barra repartida ---------------------------------------------
+        // partes: [{nome, valor (0 a 1), cor, claro (texto branco dentro),
+        // apoio: [{valor, rotulo}]}]. opc: {altura, rotulo, aoTocar(k)}.
+        // Devolve {atualizar(valores, apoios), destacar(k)}: a largura de
+        // cada parte desliza até o valor novo
+        G.segmentada = function (alvo, partes, opc) {
+                opc = opc || {};
+                EJA.limpar(alvo);
+                var W = larguraDe(alvo);
+                var H = opc.altura || 40;
+                var s = svg("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H,
+                                    classe: "g g-segmentada", role: "group",
+                                    "aria-label": opc.rotulo || null});
+                var nos = partes.map(function (p, k) {
+                        var ret = svg("rect", {y: 0, height: H, rx: 4, fill: p.cor,
+                                               classe: "g-seg"});
+                        var txt = svg("text", {y: H / 2 + 5.5,
+                                               classe: "g-dentro" + (p.claro ? " g-dentro-claro" : "")});
+                        var grupo = svg("g", {classe: "g-parte", tabindex: "0", role: "img"},
+                                        [ret, txt]);
+                        EJA.comDica(grupo, function () {
+                                return {titulo: p.nome,
+                                        linhas: [{valor: EJA.fmt.pct(p.valor), rotulo: "da demanda potencial",
+                                                  cor: p.cor}].concat(p.apoio || [])};
+                        }, function (sim) {
+                                if (opc.aoTocar) {
+                                        opc.aoTocar(sim ? k : null);
+                                }
+                        });
+                        s.appendChild(grupo);
+                        return {grupo: grupo, ret: ret, txt: txt};
+                });
+                function colocar() {
+                        var pos = repartir(partes.map(function (p) {
+                                return p.valor;
+                        }), W);
+                        partes.forEach(function (p, k) {
+                                var n = nos[k];
+                                var rot = EJA.fmt.pct(p.valor);
+                                // O atributo vale em todo navegador; o estilo,
+                                // onde existe, faz a largura deslizar
+                                n.ret.setAttribute("x", pos[k].x);
+                                n.ret.setAttribute("width", pos[k].w);
+                                n.ret.style.x = pos[k].x + "px";
+                                n.ret.style.width = pos[k].w + "px";
+                                n.grupo.setAttribute("aria-label", p.nome + ": " + rot);
+                                n.grupo.style.display = pos[k].w > 0 ? "" : "none";
+                                var cabe = largura(rot, 15, 700) + 14 <= pos[k].w;
+                                n.txt.textContent = cabe ? rot : "";
+                                n.txt.setAttribute("x", pos[k].x + 7);
+                        });
                 }
-                function Y(p) {
-                        return mg.topo + (1 - p) * ly;
-                }
-                var s = svg("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img",
-                                    "aria-label": (opc.titulo || "") + ". Os números estão na tabela abaixo do gráfico."});
-                [0, 0.25, 0.5, 0.75, 1].forEach(function (p) {
-                        s.appendChild(svg("line", {x1: mg.esq, x2: mg.esq + lx, y1: Y(p), y2: Y(p),
-                                                   stroke: COR_GRADE, "stroke-width": 1}));
-                        s.appendChild(svg("text", {x: mg.esq - 8, y: Y(p), "text-anchor": "end",
-                                                   "dominant-baseline": "central", classe: "eixo-texto",
-                                                   texto: EJA.fmt.pct(p, 0)}));
-                });
-                (opc.referencias || []).forEach(function (mi) {
-                        s.appendChild(svg("line", {x1: X(mi), x2: X(mi), y1: mg.topo, y2: mg.topo + ly,
-                                                   stroke: "#cfc9bf", "stroke-width": 1}));
-                        s.appendChild(svg("text", {x: X(mi) + 4, y: mg.topo - 4, classe: "eixo-texto",
-                                                   texto: mi + " min"}));
-                });
-                [0, 15, 30, 45, 60, 75, 90, 105, 120].forEach(function (mi) {
-                        s.appendChild(svg("text", {x: X(mi), y: mg.topo + ly + 16, "text-anchor": "middle",
-                                                   classe: "eixo-texto", texto: String(mi)}));
-                });
-                s.appendChild(svg("text", {x: mg.esq + lx / 2, y: H - 4, "text-anchor": "middle",
-                                           classe: "eixo-titulo",
-                                           texto: "minutos a pé até a escola com EJA mais próxima"}));
-                s.appendChild(svg("line", {x1: mg.esq, x2: mg.esq + lx, y1: Y(0), y2: Y(0),
-                                           stroke: "#bdb6ab", "stroke-width": 1}));
-                opc.series.forEach(function (sr) {
-                        var d = "";
-                        sr.valores.forEach(function (v, mi) {
-                                if (v === null || v === undefined) {
+                colocar();
+                alvo.appendChild(s);
+                return {
+                        atualizar: function (valores, apoios) {
+                                partes.forEach(function (p, k) {
+                                        p.valor = valores[k];
+                                        if (apoios) {
+                                                p.apoio = apoios[k];
+                                        }
+                                });
+                                colocar();
+                        },
+                        destacar: function (k) {
+                                s.classList.toggle("g-realce", k !== null && k !== undefined);
+                                nos.forEach(function (n, j) {
+                                        n.grupo.classList.toggle("g-ativa", j === k);
+                                });
+                        }
+                };
+        };
+
+        // 4. Várias barras repartidas ----------------------------------------
+        // linhas: [{nome, valores: [...], base (texto da dica: de quantas
+        // pessoas)}]; defs: [{nome, cor, claro}] (as partes, na ordem)
+        G.empilhadas = function (alvo, linhas, defs, opc) {
+                opc = opc || {};
+                EJA.limpar(alvo);
+                var W = larguraDe(alvo);
+                var hNome = 22;
+                var hBarra = 28;
+                var passo = hNome + hBarra + 16;
+                var H = linhas.length * passo - 16;
+                var s = svg("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H,
+                                    classe: "g g-empilhadas", role: "group",
+                                    "aria-label": opc.rotulo || null});
+                linhas.forEach(function (l, j) {
+                        var y = j * passo;
+                        s.appendChild(svg("text", {x: 0, y: y + 15, classe: "g-rotulo g-forte",
+                                                   texto: l.nome}));
+                        var pos = repartir(l.valores, W);
+                        l.valores.forEach(function (v, k) {
+                                if (!(v > 0)) {
                                         return;
                                 }
-                                d += (d ? "L" : "M") + X(mi).toFixed(1) + "," + Y(v).toFixed(1);
+                                var rot = EJA.fmt.pct(v);
+                                var cabe = largura(rot, 14, 700) + 10 <= pos[k].w;
+                                var grupo = svg("g", {classe: "g-parte", tabindex: "0", role: "img",
+                                                      "aria-label": l.nome + ", " + defs[k].nome + ": " + rot}, [
+                                        svg("rect", {x: pos[k].x, y: y + hNome, width: pos[k].w, height: hBarra,
+                                                     rx: 3, fill: defs[k].cor, classe: "g-surge",
+                                                     style: "transition-delay:" + (k * 70) + "ms"}),
+                                        cabe ? svg("text", {x: pos[k].x + 5, y: y + hNome + hBarra / 2 + 5,
+                                                            classe: "g-dentro g-dentro-menor" +
+                                                                    (defs[k].claro ? " g-dentro-claro" : ""),
+                                                            texto: rot}) : null
+                                ]);
+                                EJA.comDica(grupo, function () {
+                                        return {titulo: l.nome,
+                                                linhas: [{valor: rot, rotulo: defs[k].nome, cor: defs[k].cor}],
+                                                nota: l.base || null};
+                                }, function (sim) {
+                                        s.classList.toggle("g-realce", sim);
+                                        grupo.classList.toggle("g-ativa", sim);
+                                });
+                                s.appendChild(grupo);
                         });
-                        s.appendChild(svg("path", {d: d, fill: "none", stroke: sr.cor, "stroke-width": 2,
-                                                   "stroke-linejoin": "round", "stroke-linecap": "round"}));
                 });
-                // Nome de cada série na ponta direita, se as pontas estão
-                // afastadas (senão, só a legenda)
-                var pontas = opc.series.map(function (sr) {
-                        return Y(sr.valores[120] || 0);
-                }).sort(function (a, b) {
-                        return a - b;
-                });
-                var afastadas = pontas.every(function (y, k) {
-                        return k === 0 || y - pontas[k - 1] >= 13;
-                });
-                if (afastadas) {
-                        opc.series.forEach(function (sr) {
-                                s.appendChild(svg("text", {x: mg.esq + lx + 6, y: Y(sr.valores[120] || 0),
-                                                           "dominant-baseline": "central",
-                                                           classe: "rotulo-valor", texto: sr.nome}));
-                        });
+                alvo.appendChild(s);
+        };
+
+        // 5. Linhas no tempo ---------------------------------------------------
+        // series: [{nome, cor, valores: [um por ano, 0 a 1 ou null], forte}]
+        // opc: {anos, rotulo}. O eixo vertical vai sempre de 0 a 100%; os
+        // anos ficam na distância certa entre si (2022 e 2025 são vizinhos).
+        // O valor de cada série vai escrito no fim da linha; os demais, na
+        // dica de cada ano (toque, mouse ou setas do teclado)
+        G.linhas = function (alvo, series, opc) {
+                opc = opc || {};
+                EJA.limpar(alvo);
+                var anos = opc.anos || EJA.ANOS;
+                var W = larguraDe(alvo);
+                var H = Math.round(Math.min(300, Math.max(220, W * 0.6)));
+                var m = {esq: 40, dir: 52, cima: 14, baixo: 28};
+                var a0 = anos[0];
+                var a1 = anos[anos.length - 1];
+                function px(ano) {
+                        return m.esq + (W - m.esq - m.dir) * (ano - a0) / (a1 - a0);
                 }
-                // A linha vertical que acompanha o mouse (ou as setas do
-                // teclado) e a dica com o valor de cada série no minuto
-                var cruz = svg("g", {visibility: "hidden", "pointer-events": "none"});
-                var linhaV = svg("line", {y1: mg.topo, y2: mg.topo + ly, stroke: COR_TEXTO2,
-                                          "stroke-width": 1});
-                cruz.appendChild(linhaV);
-                var bolas = opc.series.map(function (sr) {
-                        var c = svg("circle", {r: 4.5, fill: sr.cor, stroke: "#ffffff", "stroke-width": 2});
-                        cruz.appendChild(c);
-                        return c;
+                function py(v) {
+                        return m.cima + (H - m.cima - m.baixo) * (1 - v);
+                }
+                var s = svg("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H,
+                                    classe: "g g-linhas", tabindex: "0", role: "img",
+                                    "aria-label": (opc.rotulo || "Gráfico de linhas") +
+                                            ". Use as setas para ler cada ano."});
+                // A grade e o eixo vertical: 0, 25, 50, 75 e 100%
+                [0, 0.25, 0.5, 0.75, 1].forEach(function (v) {
+                        s.appendChild(svg("line", {x1: m.esq, x2: W - m.dir, y1: py(v), y2: py(v),
+                                                   classe: v === 0 ? "g-base" : "g-grade"}));
+                        s.appendChild(svg("text", {x: m.esq - 8, y: py(v) + 4.5, classe: "g-eixo",
+                                                   "text-anchor": "end", texto: EJA.fmt.pct(v, 0)}));
                 });
-                s.appendChild(cruz);
-                var alvoMouse = svg("rect", {x: mg.esq, y: mg.topo, width: lx, height: ly,
-                                             fill: "transparent", tabindex: 0, classe: "alvo-curva",
-                                             "aria-label": "Use as setas para percorrer os minutos"});
-                s.appendChild(alvoMouse);
-                var minuto = 30;
-                function mostrar(mi, cx, cy) {
-                        minuto = Math.max(0, Math.min(120, mi));
-                        linhaV.setAttribute("x1", X(minuto));
-                        linhaV.setAttribute("x2", X(minuto));
-                        opc.series.forEach(function (sr, k) {
-                                var v = sr.valores[minuto];
-                                bolas[k].setAttribute("cx", X(minuto));
-                                bolas[k].setAttribute("cy", Y(v || 0));
+                anos.forEach(function (a, k) {
+                        // 2022 e 2025 ficam juntos: o rótulo de 2022 vai um
+                        // pouco para a esquerda quando a tela é estreita
+                        var ancora = k === 0 ? "start" : (k === anos.length - 1 ? "end" : "middle");
+                        var x = px(a);
+                        if (k === anos.length - 2 && px(a1) - x < 46) {
+                                ancora = "end";
+                                x += 6;
+                        }
+                        if (k === 0) {
+                                x -= 4;
+                        }
+                        if (k === anos.length - 1) {
+                                x += 16;
+                        }
+                        s.appendChild(svg("text", {x: x, y: H - 6, classe: "g-eixo g-eixo-ano",
+                                                   "text-anchor": ancora, texto: String(a)}));
+                });
+                // A linha vertical do ano escolhido
+                var fio = svg("line", {y1: m.cima, y2: H - m.baixo, classe: "g-fio",
+                                       visibility: "hidden"});
+                s.appendChild(fio);
+                // As linhas: primeiro as de comparação, por cima a principal
+                var ordem = series.slice().sort(function (a, b) {
+                        return (a.forte ? 1 : 0) - (b.forte ? 1 : 0);
+                });
+                ordem.forEach(function (se) {
+                        var pts = [];
+                        anos.forEach(function (a, k) {
+                                if (se.valores[k] !== null && se.valores[k] !== undefined) {
+                                        pts.push([px(a), py(se.valores[k])]);
+                                }
                         });
-                        cruz.setAttribute("visibility", "visible");
+                        if (!pts.length) {
+                                return;
+                        }
+                        s.appendChild(svg("polyline", {
+                                points: pts.map(function (p) {
+                                        return p[0].toFixed(1) + "," + p[1].toFixed(1);
+                                }).join(" "),
+                                fill: "none", stroke: se.cor, "stroke-width": se.forte ? 3 : 2,
+                                "stroke-linejoin": "round", "stroke-linecap": "round",
+                                classe: "g-traco", pathLength: 1
+                        }));
+                        // O ponto da série principal é maior e tem aro branco;
+                        // os das séries de comparação são pequenos, para não
+                        // se cobrirem quando os valores ficam próximos
+                        pts.forEach(function (p) {
+                                s.appendChild(svg("circle", {cx: p[0], cy: p[1], r: se.forte ? 5 : 3,
+                                                             fill: se.cor,
+                                                             classe: "g-ponto" + (se.forte ? "" : " g-ponto-fraco")}));
+                        });
+                });
+                // O valor no fim de cada linha; se dois ficam a menos de 18 px
+                // um do outro, afastam-se
+                var fins = [];
+                series.forEach(function (se) {
+                        var v = se.valores[anos.length - 1];
+                        if (v !== null && v !== undefined) {
+                                fins.push({se: se, y: py(v) + 5, texto: EJA.fmt.pct(v, 0)});
+                        }
+                });
+                fins.sort(function (a, b) {
+                        return a.y - b.y;
+                });
+                for (var volta = 0; volta < 4; volta++) {
+                        for (var k = 1; k < fins.length; k++) {
+                                var falta = 18 - (fins[k].y - fins[k - 1].y);
+                                if (falta > 0) {
+                                        fins[k - 1].y -= falta / 2;
+                                        fins[k].y += falta / 2;
+                                }
+                        }
+                }
+                fins.forEach(function (f) {
+                        s.appendChild(svg("text", {x: W - m.dir + 12, y: f.y,
+                                                   classe: "g-valor" + (f.se.forte ? "" : " g-valor-fraco"),
+                                                   texto: f.texto}));
+                });
+                // O valor inicial da série principal, ao lado do primeiro ponto:
+                // acima ou abaixo dele, onde sobra mais espaço entre o texto e
+                // as linhas (a dela e as outras), medido nos primeiros 40 px
+                function alturaEm(se, x) {
+                        // A altura da linha de uma série na posição x (null
+                        // se a série não tem os dois primeiros valores)
+                        var v0 = se.valores[0];
+                        var v1 = se.valores[1];
+                        if (v0 === null || v0 === undefined) {
+                                return null;
+                        }
+                        if (v1 === null || v1 === undefined) {
+                                return py(v0);
+                        }
+                        var t = (x - px(anos[0])) / (px(anos[1]) - px(anos[0]));
+                        return py(v0) + (py(v1) - py(v0)) * t;
+                }
+                series.forEach(function (se) {
+                        var v = se.valores[0];
+                        if (!se.forte || v === null || v === undefined) {
+                                return;
+                        }
+                        // O texto ocupa 16 px de altura, a partir da linha de base
+                        var opcoes = [py(v) - 12, py(v) + 25];
+                        var folgas = opcoes.map(function (base) {
+                                var topo = base - 15;
+                                var folga = Infinity;
+                                if (topo < 2 || base > H - m.baixo - 2) {
+                                        return -1;
+                                }
+                                series.forEach(function (outra) {
+                                        [0, 10, 20, 30, 40].forEach(function (dx) {
+                                                var y = alturaEm(outra, px(a0) + dx);
+                                                if (y === null) {
+                                                        return;
+                                                }
+                                                var d = y < topo ? topo - y : (y > base ? y - base : 0);
+                                                folga = Math.min(folga, d);
+                                        });
+                                });
+                                return folga;
+                        });
+                        var base = folgas[1] > folgas[0] ? opcoes[1] : opcoes[0];
+                        s.appendChild(svg("text", {x: px(a0) + 2, y: base,
+                                                   classe: "g-valor", texto: EJA.fmt.pct(v, 0)}));
+                });
+                // A dica de um ano: todas as séries
+                var atual = -1;
+                function mostrar(k, clientX, clientY) {
+                        atual = k;
+                        fio.setAttribute("x1", px(anos[k]));
+                        fio.setAttribute("x2", px(anos[k]));
+                        fio.setAttribute("visibility", "visible");
+                        var r = s.getBoundingClientRect();
                         EJA.dica.mostrar({
-                                titulo: "A até " + minuto + " minutos a pé",
-                                linhas: opc.series.map(function (sr) {
-                                        return {valor: EJA.fmt.pct(sr.valores[minuto], 1), rotulo: sr.nome,
-                                                cor: sr.cor, forma: "traco"};
+                                titulo: String(anos[k]),
+                                linhas: series.map(function (se) {
+                                        return {valor: EJA.fmt.pct(se.valores[k], 0), rotulo: se.nome,
+                                                cor: se.cor};
                                 })
-                        }, cx, cy);
+                        }, clientX === undefined ? r.left + px(anos[k]) : clientX,
+                           clientY === undefined ? r.top + m.cima : clientY, s);
                 }
                 function esconder() {
-                        cruz.setAttribute("visibility", "hidden");
+                        atual = -1;
+                        fio.setAttribute("visibility", "hidden");
                         EJA.dica.esconder();
                 }
-                alvoMouse.addEventListener("pointermove", function (ev) {
+                function anoDe(ev) {
                         var r = s.getBoundingClientRect();
-                        var mi = Math.round((ev.clientX - r.left - mg.esq) / lx * 120);
-                        mostrar(mi, ev.clientX, ev.clientY);
-                });
-                alvoMouse.addEventListener("pointerleave", esconder);
-                alvoMouse.addEventListener("blur", esconder);
-                function porTeclado() {
-                        var r = s.getBoundingClientRect();
-                        mostrar(minuto, r.left + X(minuto), r.top + mg.topo + 10);
-                }
-                alvoMouse.addEventListener("focus", porTeclado);
-                alvoMouse.addEventListener("keydown", function (ev) {
-                        var passo = ev.shiftKey ? 5 : 1;
-                        if (ev.key === "ArrowRight") {
-                                minuto += passo;
-                        } else if (ev.key === "ArrowLeft") {
-                                minuto -= passo;
-                        } else {
-                                return;
-                        }
-                        ev.preventDefault();
-                        minuto = Math.max(0, Math.min(120, minuto));
-                        porTeclado();
-                });
-                m.area.appendChild(s);
-                G.legenda(m.leg, opc.series.map(function (sr) {
-                        return {nome: sr.nome, cor: sr.cor, forma: "linha"};
-                }));
-                return m;
-        };
-
-        // 5. Colunas de uma série ----------------------------------------------
-        // opc: {titulo, frase, itens: [{rotulo, valor}], cor, formato, nota,
-        // nomeValor}
-        G.colunas = function (alvo, opc) {
-                var fmtV = opc.formato || EJA.fmt.n;
-                var m = G.moldura(alvo, {
-                        titulo: opc.titulo, frase: opc.frase, nota: opc.nota,
-                        tabela: {cab: ["", opc.nomeValor || "Valor"],
-                                 linhas: opc.itens.map(function (it) {
-                                         return [it.rotulo, fmtV(it.valor)];
-                                 })}
-                });
-                var W = Math.min(larguraDe(m.area), 420);
-                var H = 170;
-                var mg = {topo: 22, base: 24};
-                var ly = H - mg.topo - mg.base;
-                var max = Math.max.apply(null, opc.itens.map(function (it) {
-                        return it.valor || 0;
-                })) || 1;
-                var banda = W / opc.itens.length;
-                var cw = Math.min(24, banda * 0.5);
-                var s = svg("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img",
-                                    "aria-label": (opc.titulo || "") + ": " + opc.itens.map(function (it) {
-                                            return it.rotulo + " " + fmtV(it.valor);
-                                    }).join("; ")});
-                s.appendChild(svg("line", {x1: 0, x2: W, y1: mg.topo + ly, y2: mg.topo + ly,
-                                           stroke: "#bdb6ab", "stroke-width": 1}));
-                opc.itens.forEach(function (it, k) {
-                        var cx = banda * k + banda / 2;
-                        var v = it.valor || 0;
-                        var h = v / max * ly;
-                        var g = svg("g", {tabindex: 0, classe: "barra-linha",
-                                          "aria-label": it.rotulo + ": " + fmtV(it.valor)});
-                        g.appendChild(svg("rect", {x: cx - banda / 2, y: mg.topo, width: banda,
-                                                   height: ly, fill: "transparent"}));
-                        if (h > 0) {
-                                g.appendChild(svg("path", {d: colunaArredondada(cx - cw / 2, mg.topo + ly - h, cw, h, 4),
-                                                           fill: opc.cor || EJA.cores.malva.media,
-                                                           classe: "marca"}));
-                        }
-                        g.appendChild(svg("text", {x: cx, y: mg.topo + ly - h - 6, "text-anchor": "middle",
-                                                   classe: "rotulo-valor", texto: fmtV(it.valor)}));
-                        g.appendChild(svg("text", {x: cx, y: H - 6, "text-anchor": "middle",
-                                                   classe: "eixo-texto", texto: it.rotulo}));
-                        EJA.comDica(g, function () {
-                                return {titulo: it.rotulo, linhas: [{valor: fmtV(it.valor),
-                                                                     rotulo: opc.nomeValor || ""}]};
-                        }, function (ativo) {
-                                g.classList.toggle("ativa", ativo);
-                        });
-                        s.appendChild(g);
-                });
-                m.area.appendChild(s);
-                return m;
-        };
-
-        // 6. Faixa: os lugares de um nível numa reta ----------------------------
-        // opc: {titulo, frase, pontos: [{nome, valor}], destaque: {nome,
-        // valor}, referencias: [{nome, valor}], formato, nomeMedida, nota}
-        G.faixa = function (alvo, opc) {
-                var fmtV = opc.formato || function (v) {
-                        return EJA.fmt.pct(v, 0);
-                };
-                var validos = opc.pontos.filter(function (p) {
-                        return p.valor !== null && p.valor !== undefined && !isNaN(p.valor);
-                });
-                var linhasTab = [];
-                if (opc.destaque) {
-                        linhasTab.push([opc.destaque.nome, fmtV(opc.destaque.valor)]);
-                }
-                (opc.referencias || []).forEach(function (r) {
-                        linhasTab.push([r.nome, fmtV(r.valor)]);
-                });
-                var ordenados = validos.map(function (p) {
-                        return p.valor;
-                }).sort(function (a, b) {
-                        return a - b;
-                });
-                if (ordenados.length) {
-                        linhasTab.push(["Menor valor entre os " + validos.length, fmtV(ordenados[0])]);
-                        linhasTab.push(["Mediana", fmtV(ordenados[Math.floor((ordenados.length - 1) / 2)])]);
-                        linhasTab.push(["Maior valor", fmtV(ordenados[ordenados.length - 1])]);
-                }
-                var m = G.moldura(alvo, {
-                        titulo: opc.titulo, frase: opc.frase, nota: opc.nota,
-                        tabela: {cab: ["", opc.nomeMedida || "Valor"], linhas: linhasTab}
-                });
-                var W = larguraDe(m.area);
-                var mg = {esq: 14, dir: 14};
-                var lx = W - mg.esq - mg.dir;
-                var yP = 46;
-                function X(v) {
-                        return mg.esq + Math.max(0, Math.min(1, v)) * lx;
-                }
-                // Referências: traço vertical e o nome embaixo; se dois nomes
-                // se encostam, o segundo desce uma linha. As posições vêm
-                // antes do desenho, porque o eixo fica abaixo da última linha
-                var ocupado = [];
-                (opc.referencias || []).forEach(function (r) {
-                        if (r.valor === null || r.valor === undefined) {
-                                return;
-                        }
-                        var x = X(r.valor);
-                        var txt = r.nome + ": " + fmtV(r.valor);
-                        var tw = G.largura(txt, 12, 400);
-                        var x0 = Math.max(0, Math.min(W - tw, x - tw / 2));
-                        var linha = 0;
-                        while (ocupado.some(function (o) {
-                                return o.linha === linha && x0 < o.x1 + 8 && x0 + tw > o.x0 - 8;
-                        })) {
-                                linha += 1;
-                        }
-                        ocupado.push({x: x, x0: x0, x1: x0 + tw, linha: linha, txt: txt});
-                });
-                var nLinhas = ocupado.reduce(function (a, o) {
-                        return Math.max(a, o.linha + 1);
-                }, 0);
-                var yEixo = yP + 22 + nLinhas * 14;
-                var H = yEixo + 22;
-                var s = svg("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img",
-                                    "aria-label": (opc.titulo || "") + ". Os números estão na tabela abaixo do gráfico."});
-                eixoX(s, mg.esq, lx, 18, yEixo, [0, 0.25, 0.5, 0.75, 1], function (x) {
-                        return EJA.fmt.pct(x, 0);
-                });
-                validos.forEach(function (p, k) {
-                        s.appendChild(svg("circle", {cx: X(p.valor), cy: yP + ((k * 7) % 5 - 2) * 3, r: 3.5,
-                                                     fill: EJA.cores.malva.clara, "fill-opacity": 0.55}));
-                });
-                ocupado.forEach(function (o) {
-                        s.appendChild(svg("line", {x1: o.x, x2: o.x, y1: yP - 14, y2: yP + 14,
-                                                   stroke: COR_TEXTO, "stroke-width": 2}));
-                        s.appendChild(svg("text", {x: o.x0, y: yP + 30 + o.linha * 14, classe: "eixo-texto",
-                                                   texto: o.txt}));
-                });
-                if (opc.destaque && opc.destaque.valor !== null && opc.destaque.valor !== undefined) {
-                        var xd = X(opc.destaque.valor);
-                        s.appendChild(svg("circle", {cx: xd, cy: yP, r: 7, fill: EJA.cores.malva.escura,
-                                                     stroke: "#ffffff", "stroke-width": 2}));
-                        var td = opc.destaque.nome + ": " + fmtV(opc.destaque.valor);
-                        var twd = G.largura(td, 12, 600);
-                        s.appendChild(svg("text", {x: Math.max(0, Math.min(W - twd, xd - twd / 2)),
-                                                   y: yP - 16, classe: "rotulo-valor", texto: td}));
-                }
-                // Dica: o lugar mais próximo do mouse na horizontal
-                var alvoM = svg("rect", {x: 0, y: 18, width: W, height: 58, fill: "transparent"});
-                alvoM.addEventListener("pointermove", function (ev) {
-                        var r = s.getBoundingClientRect();
-                        var px = ev.clientX - r.left;
-                        var melhor = null;
-                        var dist = 10;
-                        validos.forEach(function (p) {
-                                var dd = Math.abs(X(p.valor) - px);
-                                if (dd < dist) {
-                                        dist = dd;
-                                        melhor = p;
+                        var x = ev.clientX - r.left;
+                        var melhor = 0;
+                        anos.forEach(function (a, k) {
+                                if (Math.abs(px(a) - x) < Math.abs(px(anos[melhor]) - x)) {
+                                        melhor = k;
                                 }
                         });
-                        if (melhor) {
-                                EJA.dica.mostrar({titulo: melhor.nome,
-                                                  linhas: [{valor: fmtV(melhor.valor),
-                                                            rotulo: opc.nomeMedida || ""}]},
-                                                 ev.clientX, ev.clientY);
-                        } else {
-                                EJA.dica.esconder();
+                        return melhor;
+                }
+                s.addEventListener("pointermove", function (ev) {
+                        if (ev.pointerType === "mouse") {
+                                mostrar(anoDe(ev), ev.clientX, ev.clientY);
                         }
                 });
-                alvoM.addEventListener("pointerleave", function () {
-                        EJA.dica.esconder();
+                s.addEventListener("pointerleave", function (ev) {
+                        if (ev.pointerType === "mouse") {
+                                esconder();
+                        }
                 });
-                s.appendChild(alvoM);
-                m.area.appendChild(s);
-                var itensLeg = [{nome: (opc.nomePontos || "Cada lugar do mesmo nível"),
-                                 cor: EJA.cores.malva.clara, forma: "ponto"}];
-                if (opc.destaque) {
-                        itensLeg.unshift({nome: opc.destaque.nome, cor: EJA.cores.malva.escura,
-                                          forma: "ponto"});
+                s.addEventListener("click", function (ev) {
+                        ev.stopPropagation();
+                        mostrar(anoDe(ev), ev.clientX, ev.clientY);
+                });
+                s.addEventListener("keydown", function (ev) {
+                        if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+                                ev.preventDefault();
+                                var k = atual < 0 ? (ev.key === "ArrowRight" ? 0 : anos.length - 1) :
+                                        Math.max(0, Math.min(anos.length - 1,
+                                                             atual + (ev.key === "ArrowRight" ? 1 : -1)));
+                                mostrar(k);
+                        }
+                });
+                s.addEventListener("blur", esconder);
+                alvo.appendChild(s);
+        };
+        // O toque fora do gráfico esconde a linha vertical do ano
+        document.addEventListener("click", function () {
+                document.querySelectorAll(".g-fio").forEach(function (fio) {
+                        fio.setAttribute("visibility", "hidden");
+                });
+        });
+
+        // 6. As cinco situações: a barra repartida, a lista e a tabela --------
+        // obter() devolve {valores: [cinco proporções], demanda: pessoas,
+        // pessoas: [números exatos, opcional]} ou null. A lista embaixo da barra é a legenda: cada situação com a
+        // cor, a parte, as pessoas e o que a define; o toque numa
+        // linha (ou numa parte da barra) destaca a situação. Devolve
+        // {atualizar()}: a barra desliza até os valores novos de obter()
+        G.situacoes = function (alvo, obter, opc) {
+                opc = opc || {};
+                EJA.limpar(alvo);
+                var dados = obter();
+                if (!dados) {
+                        alvo.appendChild(el("p", {classe: "nota", texto: "Sem dado para este recorte."}));
+                        return {atualizar: function () {}};
                 }
-                if ((opc.referencias || []).length) {
-                        itensLeg.push({nome: "Referência (traço)", cor: COR_TEXTO, forma: "linha"});
+                var caixaBarra = el("div", {classe: "situacoes-barra"});
+                var lista = el("ol", {classe: "situacoes"});
+                var caixaTabela = el("div");
+                alvo.appendChild(caixaBarra);
+                alvo.appendChild(lista);
+                alvo.appendChild(caixaTabela);
+                var fixo = null;        // a situação escolhida por toque
+                var itens = [];
+                // As pessoas de uma situação: a proporção vezes a demanda ou,
+                // se obter() trouxer, o número exato (dados.pessoas[k]); a
+                // proporção vem com quatro casas, e o produto perde precisão
+                // nas partes pequenas
+                function pessoas(k) {
+                        if (dados.pessoas && dados.pessoas[k] !== null && dados.pessoas[k] !== undefined &&
+                            dados.valores[k] > 0) {
+                                return dados.pessoas[k];
+                        }
+                        return dados.valores[k] * dados.demanda;
                 }
-                G.legenda(m.leg, itensLeg);
-                return m;
+                function textoPessoas(k) {
+                        return EJA.fmt.pessoas(pessoas(k));
+                }
+                function apoio(k) {
+                        return [{valor: textoPessoas(k), rotulo: ""}];
+                }
+                function destacar(k) {
+                        barra.destacar(k);
+                        itens.forEach(function (it, j) {
+                                it.li.classList.toggle("ativa", j === k);
+                        });
+                }
+                var barra = G.segmentada(caixaBarra, EJA.SITUACOES.map(function (s, k) {
+                        return {nome: s.nome, valor: dados.valores[k], cor: s.cor, claro: s.claro,
+                                apoio: apoio(k)};
+                }), {rotulo: opc.rotulo || "As cinco situações da demanda potencial",
+                     aoTocar: function (k) {
+                             destacar(k === null ? fixo : k);
+                     }});
+                EJA.SITUACOES.forEach(function (s, k) {
+                        var pct = el("span", {classe: "situacao-pct"});
+                        var n = el("span", {classe: "situacao-n"});
+                        var botao = el("button", {type: "button", classe: "situacao",
+                                                 "aria-pressed": "false"}, [
+                                el("span", {classe: "situacao-cor", style: "background:" + s.cor,
+                                            "aria-hidden": "true"}),
+                                el("span", {classe: "situacao-corpo"}, [
+                                        el("span", {classe: "situacao-linha"}, [
+                                                el("span", {classe: "situacao-nome", texto: s.nome}),
+                                                pct
+                                        ]),
+                                        el("span", {classe: "situacao-texto",
+                                                    texto: s.texto}),
+                                        n
+                                ])
+                        ]);
+                        botao.addEventListener("click", function (ev) {
+                                ev.stopPropagation();
+                                fixo = fixo === k ? null : k;
+                                itens.forEach(function (it, j) {
+                                        it.botao.setAttribute("aria-pressed", String(j === fixo));
+                                });
+                                destacar(fixo);
+                        });
+                        var li = el("li", null, botao);
+                        lista.appendChild(li);
+                        itens.push({li: li, botao: botao, pct: pct, n: n});
+                });
+                function escrever() {
+                        EJA.SITUACOES.forEach(function (s, k) {
+                                itens[k].pct.textContent = EJA.fmt.pct(dados.valores[k]);
+                                itens[k].n.textContent = textoPessoas(k);
+                                itens[k].li.classList.toggle("zerada", !(dados.valores[k] > 0));
+                        });
+                        EJA.limpar(caixaTabela).appendChild(G.tabela(
+                                opc.rotulo || "As cinco situações da demanda potencial",
+                                ["Situação", "Parte da demanda", "Pessoas"],
+                                EJA.SITUACOES.map(function (s, k) {
+                                        return [s.nome, EJA.fmt.pct(dados.valores[k], 1),
+                                                EJA.fmt.n(pessoas(k))];
+                                })));
+                }
+                escrever();
+                return {
+                        atualizar: function () {
+                                var novo = obter();
+                                if (!novo) {
+                                        return;
+                                }
+                                dados = novo;
+                                barra.atualizar(dados.valores, EJA.SITUACOES.map(function (s, k) {
+                                        return apoio(k);
+                                }));
+                                escrever();
+                        }
+                };
         };
 
-        // 7. Barra segmentada fina (sem texto), para listas e o mapa --------------
-        G.barraFina = function (partes, rotulo) {
-                var b = el("div", {classe: "barra-fina", role: "img", "aria-label": rotulo});
-                partes.forEach(function (p) {
-                        if (!(p.valor > 0)) {
-                                return;
-                        }
-                        b.appendChild(el("span", {style: "flex-grow:" + p.valor + ";background:" + p.cor}));
+        // 7. A curva acumulada, com o minuto escolhido --------------------------
+        // series: [{nome, cor, valores: [121 partes, de 0 a 120 minutos, de 0
+        // a 1], forte}]. opc: {minuto (o inicial; 30), rotulo, aoMudar(m)}.
+        // Desenha as linhas, a faixa dos primeiros 30 minutos e a linha
+        // vertical do minuto escolhido; embaixo, a régua (que o dedo arrasta
+        // e o teclado move) e a leitura de cada série nesse minuto. O toque
+        // ou o clique no gráfico também escolhe o minuto.
+        // Devolve {definir(minuto)}
+        G.curva = function (alvo, series, opc) {
+                opc = opc || {};
+                EJA.limpar(alvo);
+                var minuto = opc.minuto || 30;
+                var W = larguraDe(alvo);
+                var H = Math.round(Math.min(300, Math.max(210, W * 0.55)));
+                var m = {esq: 42, dir: 14, cima: 12, baixo: 30};
+                function px(t) {
+                        return m.esq + (W - m.esq - m.dir) * t / 120;
+                }
+                function py(v) {
+                        return m.cima + (H - m.cima - m.baixo) * (1 - v);
+                }
+                var s = svg("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H,
+                                    classe: "g g-curva", role: "img",
+                                    "aria-label": (opc.rotulo || "Curva acumulada") +
+                                            ". Use a régua abaixo do gráfico para escolher o tempo."});
+                // A faixa dos primeiros 30 minutos, a medida principal
+                s.appendChild(svg("rect", {x: px(0), y: m.cima, width: px(30) - px(0),
+                                           height: H - m.cima - m.baixo, classe: "g-faixa30"}));
+                [0, 0.25, 0.5, 0.75, 1].forEach(function (v) {
+                        s.appendChild(svg("line", {x1: m.esq, x2: W - m.dir, y1: py(v), y2: py(v),
+                                                   classe: v === 0 ? "g-base" : "g-grade"}));
+                        s.appendChild(svg("text", {x: m.esq - 8, y: py(v) + 4.5, classe: "g-eixo",
+                                                   "text-anchor": "end", texto: EJA.fmt.pct(v, 0)}));
                 });
-                return b;
+                [0, 15, 30, 45, 60, 90, 120].forEach(function (t) {
+                        s.appendChild(svg("text", {x: px(t), y: H - 8, classe: "g-eixo",
+                                                   "text-anchor": t === 0 ? "start" : (t === 120 ? "end" : "middle"),
+                                                   texto: t === 120 ? "120 min" : String(t)}));
+                });
+                var ordem = series.slice().sort(function (a, b) {
+                        return (a.forte ? 1 : 0) - (b.forte ? 1 : 0);
+                });
+                ordem.forEach(function (se) {
+                        var pts = [];
+                        se.valores.forEach(function (v, t) {
+                                if (v !== null && v !== undefined && t <= 120) {
+                                        pts.push(px(t).toFixed(1) + "," + py(v).toFixed(1));
+                                }
+                        });
+                        s.appendChild(svg("polyline", {points: pts.join(" "), fill: "none", stroke: se.cor,
+                                                       "stroke-width": se.forte ? 3 : 2,
+                                                       "stroke-linejoin": "round", classe: "g-traco",
+                                                       pathLength: 1}));
+                });
+                var fio = svg("line", {y1: m.cima, y2: H - m.baixo, classe: "g-fio g-fio-curva"});
+                s.appendChild(fio);
+                var pontos = series.map(function (se) {
+                        var c = svg("circle", {r: se.forte ? 5.5 : 4.5, fill: se.cor, classe: "g-ponto"});
+                        s.appendChild(c);
+                        return c;
+                });
+                // A régua e a leitura
+                var idRegua = "regua-" + Math.random().toString(36).slice(2, 8);
+                var valorRegua = el("strong", {classe: "regua-valor"});
+                var regua = el("input", {type: "range", id: idRegua, min: "1", max: "120", step: "1",
+                                         value: String(minuto), classe: "regua"});
+                var leitura = el("ul", {classe: "curva-leitura", "aria-live": "polite"});
+                var nos = series.map(function (se) {
+                        var v = el("strong");
+                        leitura.appendChild(el("li", null, [
+                                el("span", {classe: "chave chave-linha", style: "--cor:" + se.cor,
+                                            "aria-hidden": "true"}),
+                                el("span", {texto: se.nome}),
+                                v
+                        ]));
+                        return v;
+                });
+                function definir(t) {
+                        minuto = Math.max(1, Math.min(120, Math.round(t)));
+                        fio.setAttribute("x1", px(minuto));
+                        fio.setAttribute("x2", px(minuto));
+                        series.forEach(function (se, k) {
+                                var v = se.valores[minuto];
+                                pontos[k].setAttribute("cx", px(minuto));
+                                pontos[k].setAttribute("cy", py(v || 0));
+                                pontos[k].style.display = v === null || v === undefined ? "none" : "";
+                                nos[k].textContent = EJA.fmt.pct(v, 0);
+                        });
+                        valorRegua.textContent = minuto + (minuto === 1 ? " minuto" : " minutos");
+                        regua.value = String(minuto);
+                        regua.setAttribute("aria-valuetext", minuto + " minutos");
+                        if (opc.aoMudar) {
+                                opc.aoMudar(minuto);
+                        }
+                }
+                regua.addEventListener("input", function () {
+                        definir(Number(regua.value));
+                });
+                function doPonteiro(ev) {
+                        var r = s.getBoundingClientRect();
+                        definir((ev.clientX - r.left - m.esq) / (W - m.esq - m.dir) * 120);
+                }
+                s.addEventListener("click", function (ev) {
+                        ev.stopPropagation();
+                        doPonteiro(ev);
+                });
+                s.addEventListener("pointermove", function (ev) {
+                        if (ev.pointerType === "mouse" && ev.buttons === 1) {
+                                doPonteiro(ev);
+                        }
+                });
+                alvo.appendChild(s);
+                alvo.appendChild(el("div", {classe: "regua-caixa"}, [
+                        el("label", {for: idRegua, classe: "regua-rotulo"}, ["A até ", valorRegua, " a pé"]),
+                        regua
+                ]));
+                alvo.appendChild(leitura);
+                definir(minuto);
+                return {definir: definir};
         };
+
+        // 8. A cascata: de um valor a outro, em passos ---------------------------
+        // passos: [{nome, de, ate, total (verdadeiro: a barra vai de 0 até
+        // "ate")}], de 0 a 1. As barras de total são escuras; os passos,
+        // terracota quando o valor cai e verdes quando sobe, com o valor em
+        // pontos percentuais na ponta. opc: {rotulo}
+        G.cascata = function (alvo, passos, opc) {
+                opc = opc || {};
+                EJA.limpar(alvo);
+                var W = larguraDe(alvo);
+                var max = Math.max.apply(null, passos.map(function (p) {
+                        return Math.max(p.de || 0, p.ate);
+                })) * 1.04;
+                var textos = passos.map(function (p) {
+                        return p.total ? EJA.fmt.pct(p.ate, 0) : EJA.fmt.pp(p.ate - p.de);
+                });
+                var reserva = Math.max.apply(null, textos.map(function (t) {
+                        return largura(t, 16, 700);
+                })) + 12;
+                var util = W - reserva;
+                function x(v) {
+                        return util * v / max;
+                }
+                var hNome = 22;
+                var hBarra = 20;
+                var passo = hNome + hBarra + 14;
+                var H = passos.length * passo - 10;
+                var s = svg("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H,
+                                    classe: "g g-cascata", role: "group",
+                                    "aria-label": opc.rotulo || null});
+                passos.forEach(function (p, k) {
+                        var y = k * passo;
+                        var a = p.total ? 0 : Math.min(p.de, p.ate);
+                        var b = p.total ? p.ate : Math.max(p.de, p.ate);
+                        var cor = p.total ? EJA.cores.malva : (p.ate < p.de ? EJA.cores.terracota : EJA.cores.verdeMedio);
+                        // A linha que liga o fim de um passo ao começo do seguinte
+                        if (k > 0) {
+                                s.appendChild(svg("line", {x1: x(passos[k - 1].ate), x2: x(passos[k - 1].ate),
+                                                           y1: y - 14 + 0, y2: y + hNome,
+                                                           classe: "g-liga"}));
+                        }
+                        var grupo = svg("g", {classe: "g-linha", tabindex: "0", role: "img",
+                                              "aria-label": p.nome + ": " + textos[k]}, [
+                                svg("text", {x: 0, y: y + 15, classe: "g-rotulo" + (p.total ? " g-forte" : ""),
+                                             texto: p.nome}),
+                                svg("rect", {x: x(a), y: y + hNome, width: Math.max(2, x(b) - x(a)),
+                                             height: hBarra, rx: 3, fill: cor, classe: "g-cresce"}),
+                                svg("text", {x: x(b) + 8, y: y + hNome + hBarra / 2 + 5.5, classe: "g-valor",
+                                             texto: textos[k]}),
+                                svg("rect", {x: 0, y: y, width: W, height: passo - 4, fill: "transparent"})
+                        ]);
+                        EJA.comDica(grupo, function () {
+                                return {titulo: p.nome,
+                                        linhas: [{valor: textos[k], cor: cor,
+                                                  rotulo: p.total ? "da demanda potencial a até 30 minutos a pé" :
+                                                          "na parte a até 30 minutos"}],
+                                        nota: p.nota || null};
+                        });
+                        s.appendChild(grupo);
+                });
+                alvo.appendChild(s);
+        };
+
+        G.quebrar = quebrar;
+        G.largura = largura;
 })();

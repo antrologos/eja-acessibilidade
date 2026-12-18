@@ -1,38 +1,91 @@
 <!DOCTYPE html>
 <!--
-  Site do estudo de acessibilidade a pé às escolas com EJA (Entrega 3).
-  Gerado pelo script 2_Scripts/10_site.R a partir deste modelo: os dados
-  entram como arquivos .js na pasta dados/ (sem fetch), e o site se abre com
-  dois cliques neste arquivo, sem conexão com a internet (só os mapas de
-  fundo opcionais, de ruas e de satélite, precisam de conexão).
-  O texto fixo está aqui; o que depende dos dados é desenhado pelos arquivos
-  js/comum.js, js/graficos.js, js/mapa.js e js/paginas.js.
+  A interface nova do site de acessibilidade a pé às escolas com EJA,
+  desenhada primeiro para o celular (360 px de largura).
+
+  As páginas, trocadas pelo endereço (a parte depois do #):
+    #/                      início: o mapa do Brasil e os cinco achados
+    #/lugar/<código>        município (código do IBGE), estado (sigla) ou
+                            grande região (nome); opcionais: /<ano>/<etapa>
+    #/buscar                só a busca
+    #/mapa                  explorar o mapa
+    #/comparar              comparar lugares
+    #/rios                  a Amazônia e os rios
+    #/metodo                como se mede
+    #/dados                 baixar os dados
+
+  O texto fixo está neste arquivo. Todo número é preenchido pelos programas
+  da pasta js/ a partir dos dados gravados pelo 10_site.R (pasta dados/), nos
+  lugares marcados com data-n="...". Nada é digitado à mão.
+
+  O site abre com dois cliques neste arquivo, sem servidor e sem internet:
+  os dados entram como arquivos .js (o navegador não deixa ler .json do
+  disco), a letra e a biblioteca de mapas estão nas pastas fontes/ e lib/.
 -->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3c3135">
 <title>Acessibilidade a pé às escolas com EJA</title>
 <link rel="stylesheet" href="lib/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/estilo.css">
+<script>
+// Os contornos dos municípios (dados/geo.js, o arquivo do mapa da abertura)
+// começam a chegar junto com a página, sem esperar os programas. Quem
+// precisar deles depois entra na fila (EJA.carregar, em js/nucleo.js)
+(function () {
+        var EJA = window.EJA = window.EJA || {};
+        var src = "dados/geo.js";
+        var p = {pronto: false, falhou: false, fila: []};
+        EJA.pre = {};
+        EJA.pre[src] = p;
+        var s = document.createElement("script");
+        s.src = src;
+        s.async = true;
+        s.onload = function () {
+                p.pronto = true;
+                p.fila.forEach(function (f) {
+                        f.pronto();
+                });
+                p.fila = [];
+        };
+        s.onerror = function () {
+                p.falhou = true;
+                p.fila.forEach(function (f) {
+                        if (f.erro) {
+                                f.erro();
+                        }
+                });
+                p.fila = [];
+        };
+        document.head.appendChild(s);
+})();
+</script>
 </head>
 <body>
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
 
+<!-- Cabeçalho: o nome do site e o menu ===================================== -->
 <header class="topo">
         <div class="topo-interno">
-                <a class="marca-site" href="#/inicio">
-                        <span class="marca-titulo">Acessibilidade a pé às escolas com EJA</span>
-                        <span class="marca-sub">Demanda potencial, escolas e tempo de caminhada · 2010, 2022 e 2025</span>
+                <a class="marca" href="#/">
+                        <span class="marca-sinal" aria-hidden="true"></span>
+                        <span class="marca-nome">Acessibilidade a pé às escolas com EJA</span>
                 </a>
-                <nav class="principal" aria-label="Páginas do site">
+                <button type="button" class="menu-botao" id="menu-botao" aria-expanded="false" aria-controls="menu">
+                        <span class="menu-icone" aria-hidden="true"></span>
+                        <span>Menu</span>
+                </button>
+                <nav id="menu" class="menu" aria-label="Páginas do site">
                         <ul>
-                                <li><a href="#/inicio" data-pagina="inicio">Início</a></li>
+                                <li><a href="#/" data-pagina="inicio">Início</a></li>
+                                <li><a href="#/buscar" data-pagina="lugar">Ache o seu município</a></li>
                                 <li><a href="#/mapa" data-pagina="mapa">Explorar o mapa</a></li>
-                                <li><a href="#/lugar" data-pagina="lugar">Lugares</a></li>
                                 <li><a href="#/comparar" data-pagina="comparar">Comparar</a></li>
-                                <li><a href="#/tabela" data-pagina="tabela">Tabela</a></li>
-                                <li><a href="#/sobre" data-pagina="sobre">Sobre os dados</a></li>
+                                <li><a href="#/rios" data-pagina="rios">A Amazônia e os rios</a></li>
+                                <li><a href="#/metodo" data-pagina="metodo">Como se mede</a></li>
+                                <li><a href="#/dados" data-pagina="dados">Baixar os dados</a></li>
                         </ul>
                 </nav>
         </div>
@@ -40,242 +93,537 @@
 
 <main id="conteudo">
 
-<!-- Início ================================================================ -->
-<section id="pagina-inicio" class="pagina" aria-labelledby="t-inicio">
-        <div class="abertura">
+<!-- ======================================================================= -->
+<!-- Página inicial                                                           -->
+<!-- ======================================================================= -->
+<div id="pagina-inicio" class="pagina">
+
+        <!-- Abertura: o mapa do Brasil por município, grande, com a busca -->
+        <section class="abertura abertura-mapa" aria-labelledby="t-inicio">
+                <div class="abertura-mapa-grade">
+                        <div class="abertura-titulo">
+                                <p class="sobretitulo">Educação de Jovens e Adultos · 2010, 2022 e 2025</p>
+                                <h1 id="t-inicio">A escola com EJA fica perto de quem precisa dela?</h1>
+                        </div>
+                        <div class="abertura-busca">
+                                <div id="busca-inicio"></div>
+                                <p class="busca-exemplos" id="busca-exemplos"></p>
+                        </div>
+                        <div class="abertura-mapa-caixa">
+                                <div id="mapa-brasil"></div>
+                        </div>
+                        <div class="abertura-painel">
+                                <div id="abertura-legenda" class="mapa-legenda"></div>
+                                <div id="abertura-info" class="mapa-info" aria-live="polite"></div>
+                        </div>
+                        <div class="abertura-lead">
+                                <p class="lead"><strong data-n="g_demanda">—</strong> de pessoas de 15 anos ou mais não concluíram a educação básica e não estão no ensino regular: são a <strong>demanda potencial</strong> por Educação de Jovens e Adultos (EJA). O mapa mostra, em cada município, a parte delas que mora a até 30 minutos a pé de uma escola com EJA.</p>
+                                <p class="nota" data-n="g_frase_presidio">—</p>
+                        </div>
+                </div>
+                <a class="seta-rolar" href="#achado-demanda">
+                        <span>O Brasil em cinco números</span>
+                        <span class="seta" aria-hidden="true">↓</span>
+                </a>
+        </section>
+
+        <!-- Achado 1: a demanda potencial -->
+        <section class="achado" id="achado-demanda" aria-labelledby="t-a1">
+                <div class="largura achado-grade">
+                        <div class="achado-texto">
+                                <p class="sobretitulo"><span class="passo">1 de 5</span> Quem poderia estar na EJA</p>
+                                <h2 id="t-a1" class="achado-titulo">
+                                        <span class="numero" data-n="demanda" data-contar>—</span>
+                                        <span class="frase">de pessoas de 15 anos ou mais não concluíram a educação básica e não estão no ensino regular.</span>
+                                </h2>
+                                <p class="achado-apoio">São <strong data-n="demanda_pct">—</strong> da população de 15 anos ou mais. Elas formam a <strong>demanda potencial</strong> por EJA.</p>
+                        </div>
+                        <figure class="achado-figura">
+                                <figcaption class="figura-titulo">De cada 100 pessoas de 15 anos ou mais</figcaption>
+                                <div id="g-demanda" class="grafico"></div>
+                                <p class="nota">Censo Demográfico 2022. Pessoas de 15 anos ou mais sem o ensino fundamental completo e pessoas de 18 anos ou mais com o fundamental completo e sem o ensino médio, que não frequentam o ensino regular (quem está na EJA entra na conta). Inclui as <span data-n="g_presidio">—</span> pessoas que moram em presídios.</p>
+                        </figure>
+                </div>
+        </section>
+
+        <!-- Achado 2: a parte da demanda a até 30 minutos -->
+        <section class="achado achado-alt" id="achado-perto" aria-labelledby="t-a2">
+                <div class="largura achado-grade">
+                        <div class="achado-texto">
+                                <p class="sobretitulo"><span class="passo">2 de 5</span> A que distância fica a escola</p>
+                                <h2 id="t-a2" class="achado-titulo">
+                                        <span class="numero" data-n="p30" data-contar>—</span>
+                                        <span class="frase">da demanda potencial mora a até 30 minutos a pé de uma escola com EJA.</span>
+                                </h2>
+                                <p class="achado-apoio">Na área urbana, são <strong data-n="p30_urbana">—</strong>. Na área rural, <strong data-n="p30_rural">—</strong>.</p>
+                                <p class="nota" data-n="g_frase_presidio">—</p>
+                        </div>
+                        <figure class="achado-figura">
+                                <figcaption class="figura-titulo">A parte da demanda potencial a até cada tempo de caminhada da escola com EJA mais próxima, 2025</figcaption>
+                                <div id="perto-controles" class="controles"></div>
+                                <div id="g-perto" class="grafico"></div>
+                                <p class="nota">A faixa clara marca os primeiros 30 minutos: cerca de 1,8 km em rua plana. Escolas das redes estadual e municipal com matrícula de EJA em 2025; moradia pelo Censo 2022.</p>
+                        </figure>
+                </div>
+        </section>
+
+        <!-- Achado 3: a queda de 2010 a 2025 -->
+        <section class="achado" id="achado-queda" aria-labelledby="t-a3">
+                <div class="largura achado-grade">
+                        <div class="achado-texto">
+                                <p class="sobretitulo"><span class="passo">3 de 5</span> O que mudou desde 2010</p>
+                                <h2 id="t-a3" class="achado-titulo">
+                                        <span class="numero numero-par"><span data-n="p30_2010">—</span> <span class="numero-seta" aria-hidden="true">→</span><span class="so-leitor"> para </span> <span data-n="p30_2025">—</span></span>
+                                        <span class="frase">Em 2010, a escola com EJA estava perto de uma parte maior da demanda potencial do que em 2025.</span>
+                                </h2>
+                                <p class="achado-apoio">No período, as escolas com EJA passaram de <strong data-n="esc_2010">—</strong> para <strong data-n="esc_2025">—</strong>. Os municípios sem nenhuma foram de <strong data-n="mun_sem_2010">—</strong> para <strong data-n="mun_sem_2025">—</strong>.</p>
+                        </div>
+                        <figure class="achado-figura">
+                                <figcaption class="figura-titulo" id="queda-titulo">Demanda potencial a até 30 minutos a pé de uma escola com EJA</figcaption>
+                                <div id="queda-controles" class="controles"></div>
+                                <div id="g-queda" class="grafico"></div>
+                                <p class="nota" id="queda-nota"></p>
+                        </figure>
+                </div>
+        </section>
+
+        <!-- Achado 4: as cinco situações -->
+        <section class="achado achado-alt" id="achado-situacoes" aria-labelledby="t-a4">
+                <div class="largura achado-grade">
+                        <div class="achado-texto">
+                                <p class="sobretitulo"><span class="passo">4 de 5</span> Quem está longe</p>
+                                <h2 id="t-a4" class="achado-titulo">
+                                        <span class="numero" data-n="longe" data-contar>—</span>
+                                        <span class="frase">de pessoas estão a mais de 30 minutos a pé de uma escola com EJA.</span>
+                                </h2>
+                                <p class="achado-apoio">Para <strong data-n="longe_sem_escola_eja">—</strong> delas, há uma escola pública sem EJA a até 30 minutos a pé. Cada pessoa da demanda potencial está numa de cinco situações; toque numa delas para destacá-la.</p>
+                        </div>
+                        <figure class="achado-figura">
+                                <figcaption class="figura-titulo">As cinco situações da demanda potencial, 2025</figcaption>
+                                <div id="situacoes-controles" class="controles"></div>
+                                <div id="g-situacoes" class="grafico"></div>
+                        </figure>
+                </div>
+        </section>
+
+        <!-- Achado 5: longe de estrada, perto de rio -->
+        <section class="achado achado-rios" id="achado-rios" aria-labelledby="t-a5">
+                <div class="largura achado-grade">
+                        <div class="achado-texto">
+                                <p class="sobretitulo"><span class="passo">5 de 5</span> Onde a estrada não chega</p>
+                                <h2 id="t-a5" class="achado-titulo">
+                                        <span class="numero" data-n="rio" data-contar>—</span>
+                                        <span class="frase">pessoas da demanda potencial moram no campo, longe de estrada e perto de rio.</span>
+                                </h2>
+                                <p class="achado-apoio"><strong data-n="rio_pa_am">—</strong> delas estão no Pará e no Amazonas. <strong data-n="rio_prova">—</strong> moram em áreas onde o uso de barco está registrado. Ali, a distância até a escola se mede em quilômetros de rio.</p>
+                                <p><a class="botao botao-claro" href="#/rios">Ler: a Amazônia e os rios <span aria-hidden="true">→</span></a></p>
+                        </div>
+                        <figure class="achado-figura">
+                                <figcaption class="figura-titulo">Demanda potencial longe de estrada e perto de rio, por estado, 2025</figcaption>
+                                <div id="g-rios-inicio" class="grafico grafico-escuro"></div>
+                        </figure>
+                </div>
+        </section>
+
+        <!-- Fecho: de novo a busca, e as outras páginas -->
+        <section class="fecho" aria-labelledby="t-fecho">
                 <div class="largura">
-                        <h1 id="t-inicio">A que distância a pé da escola com EJA mora quem a demanda?</h1>
-                        <p class="lead">Esta página resume, para cada território estudado, quanto da demanda potencial por Educação de Jovens e Adultos mora a até 30 minutos de caminhada de uma escola das redes estadual e municipal com EJA.</p>
-                        <p id="inicio-resumo" class="resumo"></p>
+                        <h2 id="t-fecho">E no seu município?</h2>
+                        <p class="lead">Cada um dos <span data-n="n_mun">—</span> municípios tem a sua página, com os números, o mapa e as escolas. Cada estado e cada grande região também.</p>
+                        <div id="busca-fecho" class="busca-fecho"></div>
+                        <ul class="atalhos">
+                                <li><a href="#/mapa"><strong>Explorar o mapa</strong><span>O Brasil inteiro, de perto</span></a></li>
+                                <li><a href="#/comparar"><strong>Comparar</strong><span>Municípios, estados e regiões lado a lado</span></a></li>
+                                <li><a href="#/rios"><strong>A Amazônia e os rios</strong><span>Onde a escola fica a quilômetros de rio</span></a></li>
+                                <li><a href="#/metodo"><strong>Como se mede</strong><span>As fontes e as regras, em figuras</span></a></li>
+                                <li><a href="#/dados"><strong>Baixar os dados</strong><span>Tabelas com todos os números</span></a></li>
+                        </ul>
                 </div>
-        </div>
-        <div class="largura">
-                <div id="inicio-numeros" class="grade-destaques"></div>
+        </section>
+</div>
 
-                <section class="cartao bloco-mapa" aria-labelledby="t-inicio-mapa">
-                        <h2 id="t-inicio-mapa">O mapa dos municípios</h2>
-                        <p class="grafico-frase">Cada município pela parte da sua demanda potencial que mora a até 30 minutos a pé de uma escola com EJA. Passe o mouse para ver o número; clique para abrir o painel do município.</p>
-                        <div class="mapa-inicio-grade">
-                                <div id="inicio-mapa" class="mapa mapa-inicio" role="region" aria-label="Mapa dos municípios pela demanda a até 30 minutos de escola com EJA"></div>
-                                <div id="inicio-mapa-legenda" class="legenda-lateral"></div>
+<!-- ======================================================================= -->
+<!-- Página de um lugar: município, estado ou grande região (js/lugar.js)     -->
+<!-- ======================================================================= -->
+<div id="pagina-lugar" class="pagina" hidden>
+        <div id="lugar-conteudo"></div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- Explorar o mapa (js/explorar.js)                                         -->
+<!-- ======================================================================= -->
+<div id="pagina-mapa" class="pagina" hidden>
+        <div id="explorar-conteudo" class="explorar"></div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- Comparar (js/comparar.js)                                                -->
+<!-- ======================================================================= -->
+<div id="pagina-comparar" class="pagina" hidden>
+        <div id="comparar-conteudo"></div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- Baixar os dados (js/dados.js)                                            -->
+<!-- ======================================================================= -->
+<div id="pagina-dados" class="pagina" hidden>
+        <div id="dados-conteudo"></div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- A Amazônia e os rios (números e gráficos: js/rios.js)                    -->
+<!-- ======================================================================= -->
+<div id="pagina-rios" class="pagina" hidden>
+
+        <section class="abertura abertura-rios" aria-labelledby="t-rios">
+                <div class="largura">
+                        <p class="sobretitulo">A Amazônia e os rios</p>
+                        <h1 id="t-rios">Onde a estrada não chega, a escola fica a quilômetros de rio</h1>
+                        <p class="lead">No Brasil, <strong data-n="r_total">—</strong> pessoas da demanda potencial por EJA moram no campo, sem estrada por perto e perto de um rio. Esta página mostra onde elas estão e a que distância, pela água, fica a escola com EJA.</p>
+                </div>
+        </section>
+
+        <section class="capitulo" aria-labelledby="t-r1">
+                <div class="largura capitulo-grade">
+                        <div class="capitulo-texto">
+                                <p class="sobretitulo">Quem são</p>
+                                <h2 id="t-r1">Três condições ao mesmo tempo</h2>
+                                <ol class="condicoes">
+                                        <li><strong>Moram no campo, longe de estrada.</strong> Não há rua, estrada ou caminho mapeado a até 1,6 km de casa.</li>
+                                        <li><strong>Moram perto de rio.</strong> Há um rio navegável, uma linha de barco ou água larga a até 1 km.</li>
+                                        <li><strong>Não têm escola com EJA por perto.</strong> A mais próxima está a mais de 30 minutos a pé.</li>
+                                </ol>
+                                <p>De cada 100 pessoas nessa situação, <strong data-n="r_prova_em100">—</strong> moram em áreas onde o uso de barco está registrado: no Censo 2022, no transporte escolar pelo rio ou no Censo Escolar. Para elas, <strong data-n="r_prova">—</strong> pessoas, o site fala em <strong>acesso de barco</strong>. Para as outras <span data-n="r_sem_prova">—</span>, não há esse registro.</p>
                         </div>
-                        <p class="nota">O mapa abre com os contornos dos municípios e das unidades da federação (IBGE, 2022), sem internet. Com conexão, o botão de camadas, no canto superior direito, liga um mapa de ruas ou uma imagem de satélite (ambos da Esri) por baixo dos dados, e os nomes de lugares e as vias por cima. A mesma informação, em números, está na <a href="#/tabela">tabela</a>.</p>
-                </section>
-
-                <section class="cartao" id="inicio-decomp" aria-label="Decomposição da demanda potencial"></section>
-
-                <section aria-labelledby="t-inicio-mede">
-                        <h2 id="t-inicio-mede" class="titulo-secao">O que o estudo mede</h2>
-                        <div class="grade-cartoes">
-                                <article class="cartao cartao-texto">
-                                        <h3>Demanda potencial</h3>
-                                        <p>Pessoas de 15 anos ou mais sem o ensino fundamental completo e de 18 anos ou mais com o fundamental e sem o médio, que não frequentam o ensino regular (Censos Demográficos de 2010 e 2022), estimadas nos endereços dos domicílios e somadas em hexágonos de cerca de 76 metros de lado nas áreas urbanas e de 200 metros nas demais.</p>
-                                </article>
-                                <article class="cartao cartao-texto">
-                                        <h3>Escola com EJA</h3>
-                                        <p>Escola das redes estadual ou municipal com matrícula de EJA no ano, em qualquer mediação (presencial, semipresencial ou a distância), em 2010, 2022 e 2025 (Censo Escolar).</p>
-                                </article>
-                                <article class="cartao cartao-texto">
-                                        <h3>Tempo a pé</h3>
-                                        <p>O caminho mais curto pelas vias, a 3,6 km/h no plano e mais lento nas ladeiras, até a escola com EJA mais próxima; longe das vias, a caminhada pelo terreno, mais lenta na mata e no brejo. A referência é 30 minutos, cerca de 1,8 km nas vias planas.</p>
-                                </article>
-                                <article class="cartao cartao-texto">
-                                        <h3>O que muda no tempo</h3>
-                                        <p>As escolas e onde mora a demanda. Em 2010, as escolas de 2010 e a demanda do Censo 2010; em 2022 e 2025, as escolas do ano e a demanda do Censo 2022. A mudança de 2010 para 2022 se separa em duas partes: a das escolas e a de onde mora a demanda.</p>
-                                </article>
+                        <div class="capitulo-figura">
+                                <div class="cartoes cartoes-3">
+                                        <div class="cartao-numero"><span class="rotulo">Pessoas nessa situação</span><span class="valor" data-n="r_total">—</span><span class="apoio">demanda potencial, 2025</span></div>
+                                        <div class="cartao-numero"><span class="rotulo">No campo do Amazonas</span><span class="valor" data-n="r_am_rural">—</span><span class="apoio">da demanda rural do estado</span></div>
+                                        <div class="cartao-numero"><span class="rotulo">Municípios</span><span class="valor" data-n="r_n_mun">—</span><span class="apoio">com 100 pessoas ou mais nessa situação</span></div>
+                                </div>
                         </div>
-                        <p class="mais"><a href="#/sobre">Como as medidas foram construídas, as regras de acesso e as limitações →</a></p>
-                </section>
-        </div>
-</section>
-
-<!-- Explorar o mapa ======================================================== -->
-<section id="pagina-mapa" class="pagina" aria-labelledby="t-mapa" hidden>
-        <div class="largura largura-mapa">
-                <h1 id="t-mapa">Explorar o mapa</h1>
-                <p class="lead">O mapa pinta os lugares pela medida escolhida; aproxime para ver os hexágonos de residência, coloridos pelo tempo a pé ou pelo acesso à malha viária, e as escolas, e clique num lugar para ver os seus números.</p>
-                <div id="mapa-controles" class="controles"></div>
-                <p id="mapa-estado" class="estado" aria-live="polite"></p>
-                <div class="mapa-layout">
-                        <div id="mapa-mapa" class="mapa mapa-grande" role="region" aria-label="Mapa interativo"></div>
-                        <aside id="mapa-info" class="mapa-info" aria-label="Lugar escolhido no mapa"></aside>
                 </div>
-                <p class="nota">Fundo: contornos dos municípios e das unidades da federação (IBGE, 2022), que abrem sem internet. Com conexão, a lista no canto superior direito do mapa liga um mapa de ruas ou uma imagem de satélite (ambos da Esri) por baixo dos dados, e os nomes de lugares e as vias por cima; a barra de opacidade deixa ver o fundo através dos dados. Os hexágonos são as células com população, do sistema H3: de resolução 10 (lado de cerca de 76 m) onde a grade estatística do Censo 2022 é de 200 m, e de resolução 9 (lado de cerca de 200 m) onde ela é de 1 km; de longe, aparecem como quadrados. Os povoados no Censo 2010 aparecem em 2010; os povoados no Censo 2022, em 2022 e 2025. A cor é a do tempo a pé até a escola com EJA mais próxima no ano e na etapa escolhidos, ou a do acesso à malha viária (na malha, fora dela, longe de via mapeada e perto de rio, com e sem prova de uso de barco).</p>
-        </div>
-</section>
+        </section>
 
-<!-- Lugares ================================================================ -->
-<section id="pagina-lugar" class="pagina" aria-live="off" hidden>
-        <div class="largura" id="lugar-conteudo"></div>
-</section>
-
-<!-- Comparar =============================================================== -->
-<section id="pagina-comparar" class="pagina" aria-labelledby="t-comparar" hidden>
-        <div class="largura">
-                <h1 id="t-comparar">Comparar lugares</h1>
-                <p class="lead">Esta página põe lado a lado até oito lugares e ordena todos os lugares de um nível pela medida escolhida.</p>
-                <div id="comparar-filtros" class="controles"></div>
-                <div id="comparar-selecao" class="selecao"></div>
-                <div id="comparar-graficos"></div>
-                <section class="cartao" aria-labelledby="t-ranking">
-                        <h2 id="t-ranking">Ranking</h2>
-                        <p class="grafico-frase">Escolha o nível, a unidade da federação e a medida; clique no título de uma coluna para inverter a ordem. O ano, a etapa e a situação do domicílio são os escolhidos acima.</p>
-                        <div id="ranking-controles" class="controles"></div>
-                        <p id="ranking-nota" class="nota"></p>
-                        <div id="ranking-tabela"></div>
-                </section>
-        </div>
-</section>
-
-<!-- Tabela ================================================================= -->
-<section id="pagina-tabela" class="pagina" aria-labelledby="t-tabela" hidden>
-        <div class="largura">
-                <h1 id="t-tabela">Tabela</h1>
-                <p class="lead">Esta página traz todas as medidas de todos os lugares, com filtros, e as baixa em CSV com os filtros escolhidos.</p>
-                <div id="tabela-controles" class="controles"></div>
-                <div class="linha-baixar">
-                        <p id="tabela-contagem" class="nota" aria-live="polite"></p>
-                        <button type="button" id="baixar-csv-br" class="botao">Baixar CSV (Excel em português)</button>
-                        <button type="button" id="baixar-csv" class="botao secundario">Baixar CSV (ponto decimal)</button>
+        <section class="capitulo capitulo-alt" aria-labelledby="t-r2">
+                <div class="largura capitulo-grade">
+                        <div class="capitulo-texto">
+                                <p class="sobretitulo">Onde estão</p>
+                                <h2 id="t-r2"><span data-n="r_pa_am">—</span> estão no Pará e no Amazonas</h2>
+                                <p>Os sete estados da região Norte reúnem <strong data-n="r_norte">—</strong> do total. Fora dela, os maiores grupos estão <span data-n="r_fora_norte">—</span>.</p>
+                        </div>
+                        <figure class="capitulo-figura">
+                                <figcaption class="figura-titulo">Pessoas longe de estrada e perto de rio, por estado, 2025</figcaption>
+                                <div id="g-rios-uf" class="grafico"></div>
+                        </figure>
                 </div>
-                <p class="nota">Proporções em fração de 0 a 1 no CSV, todas sobre toda a demanda potencial da etapa: a do Censo 2010 em 2010; a do Censo 2022 em 2022 e 2025. Quem passa de 120 minutos, o limite do cálculo, ou não tem caminho a pé fica na base e fora das partes perto. As cinco colunas da decomposição somam 1; a primeira é igual à proporção a até 30 minutos. As colunas de oferta (municípios, escolas, matrículas e taxas) não dependem da situação do domicílio. O banco de dados completo, em planilha, acompanha o relatório.</p>
-                <div id="tabela-tabela"></div>
-        </div>
-</section>
+                <div class="largura bloco-mapa">
+                        <h3 class="figura-titulo">No mapa: a parte da demanda de cada município nessa situação</h3>
+                        <div id="mapa-rios"></div>
+                </div>
+        </section>
 
-<!-- Sobre os dados ========================================================= -->
-<section id="pagina-sobre" class="pagina" aria-labelledby="t-sobre" hidden>
-        <div class="largura texto-longo">
-                <h1 id="t-sobre">Sobre os dados</h1>
-                <p class="lead">Esta página explica, sem fórmulas, de onde vêm os dados, como as medidas foram construídas, como a caminhada chega à escola e o que os resultados não dizem.</p>
+        <section class="capitulo" aria-labelledby="t-r3">
+                <div class="largura capitulo-grade">
+                        <div class="capitulo-texto">
+                                <p class="sobretitulo">A distância pela água</p>
+                                <h2 id="t-r3">Metade está a mais de <span data-n="r_km_mediano">—</span> de rio do porto mais próximo</h2>
+                                <p>O porto, aqui, é o ponto do rio de onde se chega a pé, em até 30 minutos, a uma escola com EJA. A distância é medida pelo curso do rio, e não em linha reta.</p>
+                                <p>O site mede os quilômetros, não o tempo da viagem: ele depende do barco, da época do ano e do sentido da correnteza.</p>
+                        </div>
+                        <figure class="capitulo-figura">
+                                <div class="cartoes cartoes-3">
+                                        <div class="cartao-numero"><span class="rotulo">A até 10 km do porto</span><span class="valor" data-n="r_km_10">—</span><span class="apoio">das pessoas nessa situação</span></div>
+                                        <div class="cartao-numero"><span class="rotulo">Um em cada dez está a mais de</span><span class="valor" data-n="r_km_p90">—</span><span class="apoio">do porto, pelo rio</span></div>
+                                        <div class="cartao-numero"><span class="rotulo">Sem porto alcançável</span><span class="valor" data-n="r_sem_porto">—</span><span class="apoio">das pessoas: o rio não leva a nenhuma escola com EJA</span></div>
+                                </div>
+                                <figcaption class="figura-titulo figura-titulo-depois">Em cada estado, metade das pessoas está a até esta distância do porto, pelo rio (2025)</figcaption>
+                                <div id="g-rios-km" class="grafico"></div>
+                        </figure>
+                </div>
+        </section>
 
-                <p>Lugares no site: <span id="sobre-ufs"></span>. Pontos de residência (hexágonos com população): <span id="sobre-origens"></span>. É uma <strong>versão preliminar</strong>, sujeita a revisão. As notas metodológicas, em PDF, detalham cada método.</p>
+        <section class="capitulo capitulo-alt" aria-labelledby="t-r4">
+                <div class="largura">
+                        <p class="sobretitulo">Os municípios</p>
+                        <h2 id="t-r4">Onde há mais gente, e onde o porto fica mais longe</h2>
+                        <div id="rios-lista-controles" class="controles"></div>
+                        <div id="g-rios-mun" class="grafico"></div>
+                        <p class="nota">Municípios com 100 pessoas ou mais nessa situação em 2025. Toque num município para abrir a página dele.</p>
+                </div>
+        </section>
 
-                <h2>A pergunta</h2>
-                <p>A oferta de Educação de Jovens e Adultos (EJA) só se converte em acesso quando há escola com a modalidade ao alcance de quem a demanda. O relatório principal desta pesquisa comparou, em cada município, a demanda potencial por EJA com as matrículas; aqui, o estudo desce ao interior dos municípios e pergunta a que tempo de caminhada a demanda está da escola com EJA mais próxima, como esse tempo mudou de 2010 a 2025 e, onde a escola com EJA está longe, por quê.</p>
+        <section class="capitulo" aria-labelledby="t-r5">
+                <div class="largura capitulo-grade">
+                        <div class="capitulo-texto">
+                                <p class="sobretitulo">Um exemplo</p>
+                                <h2 id="t-r5">Breves, na ilha do Marajó</h2>
+                                <p>Em Breves, no Pará, <strong data-n="r_breves_pct">—</strong> da demanda potencial mora longe de estrada e perto de rio: são <strong data-n="r_breves_n">—</strong> pessoas. Metade delas está a mais de <strong data-n="r_breves_km">—</strong> do porto, pelo rio.</p>
+                                <p>Na área urbana, <strong data-n="r_breves_urb">—</strong> da demanda tem escola com EJA a até 30 minutos a pé. Na área rural, <strong data-n="r_breves_rur">—</strong>.</p>
+                                <p><a class="botao" href="#/lugar/1501808">Abrir a página de Breves <span aria-hidden="true">→</span></a></p>
+                        </div>
+                        <figure class="capitulo-figura">
+                                <figcaption class="figura-titulo">Breves: onde mora a demanda potencial e a distância pelo rio até o porto, 2025</figcaption>
+                                <div id="mapa-breves"></div>
+                        </figure>
+                </div>
+        </section>
 
-                <h2>Os dados</h2>
-                <dl class="lista-definicoes">
-                        <dt>Demanda potencial</dt>
-                        <dd>Pessoas de 15 anos ou mais sem o ensino fundamental completo e de 18 anos ou mais com o fundamental completo e sem o ensino médio, que não frequentam o ensino regular, na amostra dos Censos Demográficos de 2010 e 2022 (IBGE). A amostra mede a demanda por área de ponderação. Para chegar ao lugar de residência, a demanda de cada área é repartida entre os setores censitários por um modelo da taxa de demanda, que usa a renda dos responsáveis, a proporção de pessoas pretas e pardas e a proporção de não alfabetizados de cada setor, comparando as áreas de um mesmo município. Em 2022, as pessoas de cada setor vão para os endereços de domicílio do Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE) de 2022, respeitando a população das células da grade estatística do IBGE; em 2010, a população de cada célula da grade de 2010 vai para os domicílios do CNEFE de 2010 ou de 2022 ou, sem eles, se espalha por igual na célula. Os endereços se somam em hexágonos do sistema H3: de cerca de 76 metros de lado onde a grade do Censo 2022 é de 200 metros (em geral, as áreas urbanas) e de 200 metros onde ela é de 1 quilômetro; o hexágono cortado pela divisa de municípios vira um por município. O total de cada área de ponderação é preservado.</dd>
-                        <dt>Escolas</dt>
-                        <dd>Escolas das redes estadual e municipal em atividade em 2010, 2022 e 2025 (Censo Escolar, Inep). A <strong>escola com EJA</strong> tem matrícula de EJA no ano, em qualquer mediação (presencial, semipresencial ou a distância), porque os dados de 2022 não trazem a mediação por escola e a regra tem de ser a mesma nos três anos. A <strong>escola pública</strong> tem matrícula de ensino fundamental, médio ou EJA: é um prédio escolar em que a EJA poderia ser ofertada. A rede federal e as escolas privadas ficam fora. Cada escola tem a mesma localização nos três anos: o ponto do Inep ou, sem ele, o estabelecimento de ensino de mesmo nome do Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE) de 2022 ou o endereço; a localização só pelo CEP, pela localidade ou pelo município fica marcada como aproximada.</dd>
-                        <dt>Malha viária</dt>
-                        <dd>Vias em que se pode caminhar do OpenStreetMap (extrato de 8 de dezembro de 2026), completadas, nos trechos que ele não registra, primeiro pelas vias da TomTom distribuídas pela Overture Maps (versão de 18 de novembro de 2026) e depois pelas que a Microsoft detectou em imagens de satélite (edição de abril de 2025). A mesma malha vale para os três anos.</dd>
-                        <dt>Cobertura do solo e rios</dt>
-                        <dd>Longe das vias, a caminhada atravessa o terreno pela cobertura do solo do MapBiomas de 2022 (quadrículas de 10 metros, agregadas a 100 metros; fora do Brasil, o ESA WorldCover de 2021), com as velocidades a pé de cada tipo de cobertura da pesquisa de Weiss et al. (2018). Os rios são as linhas de rio do OpenStreetMap (extrato da América do Sul, porque o caminho pode passar pelo trecho estrangeiro de um rio); o rio é navegável quando há água visível ao lado dele no WorldCover em pelo menos metade dos seus pontos, ou quando ele está dentro de um polígono de rio do OpenStreetMap.</dd>
-                        <dt>Relevo</dt>
-                        <dd>Modelo digital de elevação FABDEM (Universidade de Bristol), que retira do modelo de superfície os prédios e as árvores e mede a altitude do chão. A velocidade de caminhada, de 3,6 km/h no plano, cai nas ladeiras, na subida e nas descidas fortes, e sobe um pouco nas descidas suaves (função de Tobler). Nas áreas planas com muitos prédios altos, resta no modelo um pouco do efeito dos prédios, que torna a caminhada um pouco mais lenta do que é.</dd>
-                </dl>
+        <section class="capitulo capitulo-alt" aria-labelledby="t-r6">
+                <div class="largura capitulo-grade">
+                        <div class="capitulo-texto">
+                                <p class="sobretitulo">Ilhas e beiras de rio</p>
+                                <h2 id="t-r6">Duas situações vizinhas</h2>
+                                <p><strong>Ilhas sem ligação por terra.</strong> <span data-n="r_ilha">—</span> pessoas da demanda potencial moram em ilhas sem escola com EJA e sem ponte, aterro ou estrada até o continente.</p>
+                                <p><strong>Beira de rio com estrada.</strong> Outras <span data-n="r_ribeirinhos">—</span> pessoas moram no campo, perto de rio e longe da escola com EJA, mas têm estrada a até 1,6 km. Para elas, o site mede o caminho por terra.</p>
+                        </div>
+                        <div class="capitulo-figura">
+                                <div class="cartoes cartoes-2">
+                                        <div class="cartao-numero"><span class="rotulo">Em ilhas sem ligação por terra</span><span class="valor" data-n="r_ilha">—</span><span class="apoio">pessoas, 2025</span></div>
+                                        <div class="cartao-numero"><span class="rotulo">Perto de rio, com estrada</span><span class="valor" data-n="r_ribeirinhos">—</span><span class="apoio">pessoas, 2025</span></div>
+                                </div>
+                        </div>
+                </div>
+        </section>
 
-                <h2>As medidas</h2>
-                <dl class="lista-definicoes">
-                        <dt>Demanda a até 30 minutos</dt>
-                        <dd>A parte da demanda potencial que mora a até 30 minutos de caminhada da escola com EJA mais próxima (também a 15, 45 e 60 minutos). A base é toda a demanda: quem passa de 120 minutos, o limite do cálculo, ou não tem caminho a pé fica na base e fora da parte perto. Cada etapa é medida até a escola com EJA da mesma etapa: o ensino fundamental, até a escola com EJA de fundamental; o médio, até a de médio; o total, até a escola com EJA de qualquer etapa.</dd>
-                        <dt>Tempo mediano</dt>
-                        <dd>O tempo de caminhada que a metade da demanda não ultrapassa. Quando mais da metade está a mais de 120 minutos ou sem caminho, aparece "mais de 120 min".</dd>
-                        <dt>Decomposição a 30 minutos</dt>
-                        <dd>Toda a demanda potencial cai numa de cinco categorias, na ordem das perguntas: (1) tem escola com EJA a até 30 minutos, em qualquer município; se não tem, (2) mora longe de via mapeada e perto de rio (na área rural, sem via a até 1,6 km e a até 1 km da rede de barco: rio navegável, linha de barco ou água larga), com prova de uso de barco (o acesso fluvial: Censo 2022, PNATE aquaviário ou Censo Escolar) ou sem ela, que não é acesso de barco; senão, (3) mora em município sem nenhuma escola com EJA da etapa; se o município tem, (4) tem escola pública a até 30 minutos, mas ela não oferta EJA, ou (5) não tem escola pública a até 30 minutos. As cinco somam 100%. Pedem ações diferentes: chegar de barco, onde o barco é usado, levar EJA ao município, abrir turmas numa escola que já existe perto, ou levar escola a quem não tem nenhuma perto.</dd>
-                        <dt>Mudança de 2010 para 2022</dt>
-                        <dd>A parte a até 30 minutos muda porque as escolas com EJA mudaram e porque a demanda mudou de lugar. As duas partes se separam com as combinações: as escolas de 2010 com a demanda de 2010 e com a de 2022 (a mudança de onde mora a demanda) e a demanda de 2022 com as escolas de 2010 e com as de 2022 (a mudança das escolas). Só para todas as etapas e as áreas urbana e rural juntas.</dd>
-                        <dt>Taxa de atendimento</dt>
-                        <dd>Matrículas de EJA das redes estadual e municipal no ano, pela localização da escola, divididas pela demanda potencial, pela residência: a do Censo 2010 em 2010; a do Censo 2022 em 2022 e 2025. Compara um fluxo (matrículas de um ano) com um estoque (a população do Censo): não mede quanto da demanda é atendida nem é previsão. Sai em duas versões: com todas as mediações (presencial, semipresencial ou a distância) e só com as matrículas presenciais (o total das etapas em 2010; cada etapa em 2025). Num município pequeno, pode ser alta (escola-polo) ou zero, com a demanda atendida no vizinho.</dd>
-                        <dt>Situação do domicílio</dt>
-                        <dd>Urbana ou rural, a do setor censitário com mais moradores no hexágono, no Censo do ano (2010 em 2010; 2022 em 2022 e 2025).</dd>
-                        <dt>Lugares</dt>
-                        <dd>Município de residência, região geográfica imediata, concentração urbana do IBGE (quando o município pertence a uma), unidade da federação, grande região e, com as 27 unidades da federação, o Brasil. A escola mais próxima pode ficar no município vizinho ou noutra unidade da federação: o cálculo considera as escolas a até 10 km da divisa. Os medianos do Brasil e das grandes regiões são calculados com todos os hexágonos, e não somados das unidades da federação.</dd>
-                        <dt>Sensibilidades</dt>
-                        <dd>A parte a até 30 minutos também é publicada a 3,0 km/h (a velocidade das pessoas idosas) e a 4,8 km/h (a confortável dos adultos), com toda residência com via a até 1,6 km ligada a ela em linha reta a 3,6 km/h, sem o atrito da cobertura do solo (a ligação em linha reta), e só com a demanda na malha viária; a categoria longe de via mapeada, perto de rio, com a rede de barco a até 500 m e com qualquer linha de rio a até 1 km.</dd>
-                </dl>
+        <section class="capitulo" aria-labelledby="t-r7">
+                <div class="largura texto-estreito">
+                        <p class="sobretitulo">O que a distância pelo rio não diz</p>
+                        <h2 id="t-r7">Quilômetros não são horas</h2>
+                        <ul class="pedidos">
+                                <li><strong>O tempo da viagem.</strong> Depende do barco, da cheia e da seca, e de a viagem ser a favor ou contra a correnteza.</li>
+                                <li><strong>A existência do barco.</strong> O site não sabe se há barco, transporte escolar pelo rio ou linha regular no trecho.</li>
+                                <li><strong>A escola do outro lado.</strong> O porto é o ponto do rio mais próximo de uma escola com EJA; a turma pode não existir no horário em que o barco passa.</li>
+                        </ul>
+                        <p><a class="botao" href="#/buscar">Ache o seu município <span aria-hidden="true">→</span></a></p>
+                </div>
+        </section>
+</div>
 
-                <h2>Como a caminhada chega à escola</h2>
-                <div class="caixa-hipoteses">
-                        <p>Cada ponto de residência tem a sua forma de acesso, à vista nos mapas e nos painéis:</p>
-                        <dl>
-                                <dt>Na malha viária</dt>
-                                <dd>Há via a até 100 m, sem rio, lago ou represa no caminho até ela. O tempo é o do caminho mais curto pelas vias. O trecho em linha reta da residência até a via vale o atrito da cobertura do solo no lugar da residência.</dd>
-                                <dt>Fora da malha</dt>
-                                <dd>Via a mais de 100 m, nenhuma via, ou a via do outro lado da água. A caminhada vai pelo terreno, em quadrículas de 100 metros, até um ponto de entrada na malha, e dali segue pelas vias; ou vai pelo terreno direto à escola, se é mais rápido. Cada quadrícula vale a velocidade a pé da sua cobertura do solo (MapBiomas, 2022), na mesma proporção da pesquisa de Weiss et al. (2018); as vias detectadas em imagens de satélite que não entram na malha valem 3,6 km/h; a declividade, pela função de Tobler; a água permanente é barreira, salvo onde há via (ponte).</dd>
-                                <dt>Longe de via mapeada, perto de rio</dt>
-                                <dd>A residência na área rural, sem via a até 1,6 km (ou com a via do outro lado da água), a até 1 km da rede de barco (rio navegável, linha de barco da ANTAQ ou de balsa, água larga de lagos, represas, açudes e baías) e sem escola com EJA a até 30 minutos a pé. É uma categoria da decomposição, na base das proporções, em duas partes: com prova de uso de barco na área de ponderação ou no município (Censo 2022, PNATE aquaviário ou Censo Escolar), que é o acesso fluvial, e sem ela, que não é acesso de barco. A medida é a distância pela rede de barco até o porto mais próximo, o ponto da rede a até 30 minutos a pé de uma escola com EJA do ano, sem passar por barragem; o tempo de barco não é medido.</dd>
-                                <dt>Comunidades ribeirinhas na malha</dt>
-                                <dd>Na área rural, com via a até 1,6 km, a até 1 km da rede de barco e sem escola com EJA a até 30 minutos: têm caminho por terra, medido, e não entram na categoria longe de via mapeada, perto de rio. A tabela abaixo diz quantas são e a que distância do porto estão pelo rio.</dd>
+<!-- ======================================================================= -->
+<!-- Como se mede (só texto e figuras)                                        -->
+<!-- ======================================================================= -->
+<div id="pagina-metodo" class="pagina" hidden>
+        <section class="abertura abertura-texto-so" aria-labelledby="t-metodo">
+                <div class="largura texto-estreito">
+                        <p class="sobretitulo">Como se mede</p>
+                        <h1 id="t-metodo">Do lugar onde a pessoa mora até a escola com EJA</h1>
+                        <p class="lead">O site responde a uma pergunta: quanto tempo leva, a pé, para ir de onde mora cada pessoa da demanda potencial até a escola com EJA mais próxima? A resposta junta quatro peças: quem são essas pessoas, onde moram, onde ficam as escolas e por onde se anda.</p>
+                        <nav class="sumario" aria-label="Nesta página">
+                                <ol>
+                                        <li><a href="#m-demanda">A demanda potencial</a></li>
+                                        <li><a href="#m-moradia">Onde mora cada pessoa</a></li>
+                                        <li><a href="#m-escolas">Onde ficam as escolas</a></li>
+                                        <li><a href="#m-caminho">Por onde se anda</a></li>
+                                        <li><a href="#m-terreno">O terreno e o relevo</a></li>
+                                        <li><a href="#m-situacoes">As cinco situações</a></li>
+                                        <li><a href="#m-rio">O rio</a></li>
+                                        <li><a href="#m-anos">Os três anos</a></li>
+                                        <li><a href="#m-taxa">A taxa de atendimento</a></li>
+                                        <li><a href="#m-limites">O que o site não mede</a></li>
+                                        <li><a href="#m-fontes">Fontes</a></li>
+                                </ol>
+                        </nav>
+                </div>
+        </section>
+
+        <section class="metodo-parte" id="m-demanda" aria-labelledby="t-m1">
+                <div class="largura texto-estreito">
+                        <p class="sobretitulo">1. A demanda potencial</p>
+                        <h2 id="t-m1">Quem poderia estar na EJA</h2>
+                        <p>A demanda potencial por Educação de Jovens e Adultos reúne as pessoas de 15 anos ou mais sem o ensino fundamental completo e as de 18 anos ou mais com o fundamental completo e sem o ensino médio, desde que não frequentem o ensino regular. Quem já está na EJA entra na conta. No Censo Demográfico 2022, são <strong data-n="g_demanda">—</strong> de pessoas, <span data-n="g_demanda_pct">—</span> da população de 15 anos ou mais; no Censo 2010, eram <span data-n="g_demanda_2010">—</span>.</p>
+                        <p><span data-n="g_presidio">—</span> pessoas da demanda potencial moram em presídios. Elas ficam fora das medidas de caminhada e são contadas à parte: as proporções do site consideram <span data-n="g_demanda_base">—</span> de pessoas.</p>
+                        <p>Cada medida sai para todas as etapas juntas, para o ensino fundamental e para o ensino médio. A etapa vale dos dois lados: a demanda do ensino fundamental é medida até a escola com EJA de ensino fundamental, e a do médio, até a de ensino médio.</p>
+                </div>
+        </section>
+
+        <section class="metodo-parte metodo-alt" id="m-moradia" aria-labelledby="t-m2">
+                <div class="largura texto-estreito">
+                        <p class="sobretitulo">2. Onde mora cada pessoa</p>
+                        <h2 id="t-m2">Dos setores aos endereços, e dos endereços aos hexágonos</h2>
+                        <p>O Censo diz quantas pessoas moram em cada setor censitário, um pedaço do município com algumas centenas de domicílios. O Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE), do Instituto Brasileiro de Geografia e Estatística (IBGE), diz onde fica cada endereço. As pessoas de cada setor são repartidas entre os endereços dele, e os endereços se juntam em hexágonos: de cerca de 150 metros de largura nas áreas urbanas e de cerca de 400 metros nas rurais. O Brasil tem <span data-n="g_n_origens">—</span> de hexágonos com morador em 2010 ou em 2022.</p>
+                        <p>A parte da população que forma a demanda potencial vem da amostra do Censo, que a mede em áreas de ponderação (grupos de setores). Ela é repartida entre os setores de cada área pelas características deles, como a renda e a alfabetização, e o total de cada área se mantém.</p>
+                </div>
+                <figure class="largura metodo-figura">
+                        <img src="figuras/conceito_3.png" width="1100" height="515" loading="lazy" decoding="async" alt="Três quadros lado a lado. 1, o setor censitário: o Censo conta 586 moradores no setor em destaque. 2, os endereços: os moradores são distribuídos pelos 252 domicílios do setor, um ponto para cada domicílio. 3, os hexágonos: as pessoas são somadas por hexágono, que reúne mais de um setor; cada hexágono traz a sua demanda potencial, como 82, 77 e 76 pessoas.">
+                        <figcaption class="nota">As pessoas do setor vão para os endereços do CNEFE e, deles, para os hexágonos. O caminho de cada hexágono parte de um só ponto: o endereço mais perto do centro das pessoas que moram nele.</figcaption>
+                </figure>
+        </section>
+
+        <section class="metodo-parte" id="m-escolas" aria-labelledby="t-m3">
+                <div class="largura texto-estreito">
+                        <p class="sobretitulo">3. Onde ficam as escolas</p>
+                        <h2 id="t-m3">Escola com EJA e escola pública sem EJA</h2>
+                        <dl class="lista-definicoes">
+                                <dt>Escola com EJA</dt>
+                                <dd>Escola das redes estadual ou municipal com matrícula de EJA no Censo Escolar do ano, feito pelo Instituto Nacional de Estudos e Pesquisas Educacionais Anísio Teixeira (Inep), presencial, semipresencial ou a distância. Em 2025, são <span data-n="g_esc_eja">—</span>.</dd>
+                                <dt>Escola pública sem EJA</dt>
+                                <dd>Escola das redes estadual ou municipal com matrícula de ensino fundamental ou médio, mas sem EJA: um prédio escolar onde a EJA poderia funcionar. Com as escolas com EJA, as escolas públicas somam <span data-n="g_esc_pub">—</span> em 2025.</dd>
                         </dl>
+                        <p>As escolas federais e as privadas ficam fora. Cada escola tem o mesmo lugar nos três anos: o ponto informado ao Inep ou, sem ele, o endereço da escola no CNEFE. Quando só se conhece o CEP, a localidade ou o município, a localização fica marcada como aproximada.</p>
                 </div>
+                <figure class="largura metodo-figura">
+                        <img src="figuras/conceito_4.png" width="1100" height="722" loading="lazy" decoding="async" alt="Mapa de um trecho de Cariacica, no Espírito Santo, coberto de hexágonos coloridos pelo tempo a pé até a escola com EJA mais próxima: verde-escuro até 15 minutos (5.500 pessoas da demanda potencial), verde-claro de 15 a 30 minutos (6.700) e amarelo de 30 a 45 minutos (3.900). Círculos marcam as duas escolas com EJA; um x marca cada escola pública sem EJA. Em branco, os hexágonos sem moradores.">
+                        <figcaption class="nota">Cada hexágono recebe o tempo a pé até a escola com EJA mais próxima. O círculo é a escola com EJA; o x, a escola pública sem EJA.</figcaption>
+                </figure>
+        </section>
 
-                <h2>Os diagnósticos, por unidade da federação</h2>
-                <div id="sobre-filtro" class="controles"></div>
-                <h3>O acesso à malha viária</h3>
-                <p>Demanda potencial do Censo 2022, na situação do domicílio escolhida. A distância mediana até a via é a dos hexágonos na malha, sem peso; os minutos do atrito são os que a cobertura do solo acrescenta, em média, ao trecho até a via.</p>
-                <div id="sobre-diag"></div>
-                <h3>Longe de via mapeada, perto de rio, e o acesso fluvial</h3>
-                <p>Todas as etapas, áreas urbana e rural. A distância é a da rede de barco, até o porto mais próximo; sem porto alcançável (entre barragens, por exemplo), a demanda fica sem distância. Só a demanda com prova de uso de barco tem acesso fluvial.</p>
-                <div id="sobre-fluvial"></div>
-                <h3>As comunidades ribeirinhas na malha viária, 2025</h3>
-                <p>Demanda do Censo 2022, todas as etapas.</p>
-                <div id="sobre-ribeirinhos"></div>
-                <h3>O destino só presencial</h3>
-                <p>A demanda a até 30 minutos da escola com EJA em qualquer mediação, a medida principal, e só da escola com EJA presencial, nos anos com mediação por escola (todas as etapas).</p>
-                <div id="sobre-presencial"></div>
-                <h3>O efeito do relevo, 2025</h3>
-                <p>A diferença entre o tempo a pé com o relevo e numa malha plana, na demanda com tempo nas duas, até a escola com EJA de 2025 (todas as etapas).</p>
-                <div id="sobre-relevo"></div>
+        <section class="metodo-parte metodo-alt" id="m-caminho" aria-labelledby="t-m4">
+                <div class="largura texto-estreito">
+                        <p class="sobretitulo">4. Por onde se anda</p>
+                        <h2 id="t-m4">Pelas ruas, e não em linha reta</h2>
+                        <p>O caminho segue as ruas, estradas e trilhas em que se pode andar: as do OpenStreetMap, completadas pelas da TomTom (distribuídas pela Overture Maps) e pelas estradas que a Microsoft identificou em imagens de satélite. A velocidade é de 3,6 km/h no plano: 30 minutos são cerca de 1,8 km. O cálculo vai até 120 minutos; quem passa disso, ou não tem caminho a pé, fica na conta como longe.</p>
+                        <p>A escola mais próxima pode ficar no município vizinho ou em outro estado: o caminho atravessa a divisa.</p>
+                </div>
+                <figure class="largura metodo-figura">
+                        <img src="figuras/conceito_1.png" width="1100" height="722" loading="lazy" decoding="async" alt="Mapa de ruas de Cariacica, no Espírito Santo, com uma casa e uma escola com EJA separadas por um canal e pela Rodovia Leste-Oeste. Em linha reta, a escola está a 430 metros, 7 minutos a pé. Pelas ruas, o caminho contorna o canal e a rodovia: 2,0 km, 37 minutos a pé.">
+                        <figcaption class="nota">A linha reta engana: aqui, a escola está a 430 metros em linha reta, mas a 2,0 km pelas ruas, 37 minutos a pé.</figcaption>
+                </figure>
+                <figure class="largura metodo-figura">
+                        <img src="figuras/conceito_2.png" width="1100" height="928" loading="lazy" decoding="async" alt="Mapa de ruas de Cariacica, no Espírito Santo, com uma escola com EJA no centro. As ruas a até 15 minutos a pé da escola estão em verde-escuro; as de 15 a 30 minutos, em verde-claro; as outras, em cinza. Dois círculos tracejados marcam 15 minutos em linha reta (900 metros) e 30 minutos em linha reta (1,8 km): as ruas a até 30 minutos pelo caminho ficam bem dentro do círculo maior.">
+                        <figcaption class="nota">As ruas a até 15 minutos e de 15 a 30 minutos a pé de uma escola com EJA. Os círculos mostram onde chegaria quem andasse em linha reta.</figcaption>
+                </figure>
+        </section>
 
-                <h2>Limitações</h2>
-                <ol class="limitacoes">
-                        <li><strong>A demanda por hexágono é uma estimativa.</strong> O modelo recupera boa parte da diferença entre bairros de um mesmo município, mas não toda, e o ganho é menor no ensino médio.</li>
-                        <li><strong>Os hexágonos são os mesmos nos dois Censos, mas as pessoas chegam a eles por caminhos diferentes.</strong> Em 2022, a população do setor censitário vai para os endereços do Cadastro Nacional de Endereços (CNEFE) de 2022; em 2010, a da célula da grade estatística de 2010 vai para os domicílios do CNEFE de 2010 ou de 2022 ou, sem eles, se espalha por igual. A mudança de um hexágono isolado mistura a mudança real com a diferença de caminho: ela se lê melhor nos lugares.</li>
-                        <li><strong>A escola com EJA é a que tem matrícula de EJA em qualquer mediação.</strong> Escolas com EJA só semipresencial ou a distância contam como oferta perto da demanda, embora o estudante não frequente a escola todos os dias.</li>
-                        <li><strong>A localização de parte das escolas é aproximada.</strong> Sem ponto do Inep nem correspondência no CNEFE, a escola fica no CEP, na localidade ou no município, em geral a sede municipal, o que a aproxima da demanda urbana e a afasta da rural. Do lado da demanda, cada hexágono é representado por um só ponto, o domicílio mais perto do centro das pessoas que moram nele.</li>
-                        <li><strong>A malha viária é a do OpenStreetMap, completada pelas vias da TomTom e pelas detectadas pela Microsoft.</strong> As vias da Microsoft vêm de detecção automática em imagens de satélite, sem verificação em campo; parte pode ser trilha, estrada abandonada ou via particular. A mesma malha vale para os três anos, e a de 2010 provavelmente tinha menos vias.</li>
-                        <li><strong>A cobertura do solo é a de 2022 nos três anos,</strong> com as velocidades a pé de uma pesquisa mundial, e não brasileira.</li>
-                        <li><strong>A caminhada é a única forma de deslocamento medida em tempo,</strong> à mesma velocidade para toda a população, sem obstáculos como a travessia de vias de tráfego intenso, a iluminação ou a segurança no horário noturno. O acesso fluvial é medido em quilômetros pelo rio, sem o tempo nem a oferta de barco. O transporte coletivo e o escolar ficam para uma etapa posterior.</li>
-                        <li><strong>A proximidade não é vaga.</strong> O estudo mede a distância até a escola com EJA, não a capacidade da escola, os turnos nem as turmas disponíveis.</li>
-                </ol>
+        <section class="metodo-parte" id="m-terreno" aria-labelledby="t-m5">
+                <div class="largura texto-estreito">
+                        <p class="sobretitulo">5. O terreno e o relevo</p>
+                        <h2 id="t-m5">Subida, mata e água custam tempo</h2>
+                        <p><strong>O relevo.</strong> A velocidade cai nas subidas e nas descidas fortes e sobe um pouco nas descidas suaves. A altitude vem de um modelo do terreno sem prédios nem árvores (FABDEM).</p>
+                        <p><strong>Longe da rua.</strong> Quem mora a mais de 100 metros de uma via anda pelo terreno até ela: mais devagar na mata e no pasto do que na área construída, segundo o mapa de cobertura do solo do MapBiomas. Rios, lagos e represas são barreiras, salvo onde há ponte.</p>
+                </div>
+                <figure class="largura metodo-figura">
+                        <img src="figuras/conceito_6.png" width="1100" height="825" loading="lazy" decoding="async" alt="Dois quadros. A, até a estrada, a velocidade depende da cobertura do solo: da casa à estrada, 250 metros de mata a 1,2 km/h (13 minutos), 220 metros de pasto a 3,5 km/h (4 minutos) e 130 metros de área construída a 3,6 km/h (2 minutos); pelo terreno, 19 minutos, e os mesmos 600 metros por uma rua levariam 10. B, na estrada, a subida custa mais do que a descida devolve: 300 metros no plano (5 minutos), 400 metros de subida de 12% (10 minutos) e 300 metros de descida de 5% (4 minutos); com a ladeira, 19 minutos, e o mesmo 1 km no plano levaria 17.">
+                        <figcaption class="nota">Em cima, o caminho da casa até a estrada pela cobertura do solo; embaixo, o efeito da subida e da descida.</figcaption>
+                </figure>
+        </section>
 
-                <h2>Fontes</h2>
-                <ul class="fontes">
-                        <li>IBGE. <em>Censo Demográfico 2010</em>: resultados do universo e da amostra; grade estatística. Rio de Janeiro: IBGE, 2011-2016.</li>
-                        <li>IBGE. <em>Censo Demográfico 2022</em>: resultados do universo e da amostra; grade estatística. Rio de Janeiro: IBGE, 2023-2025.</li>
-                        <li>IBGE. <em>Cadastro Nacional de Endereços para Fins Estatísticos</em>: Censos Demográficos 2010 e 2022. Rio de Janeiro: IBGE, 2011-2024.</li>
-                        <li>IBGE. <em>Arranjos populacionais e concentrações urbanas do Brasil</em>. 2. ed. Rio de Janeiro: IBGE, 2016.</li>
-                        <li>INEP. <em>Censo Escolar da Educação Básica</em>: microdados, 2010, 2022 e 2025; Catálogo de Escolas. Brasília: Inep, 2011-2026.</li>
-                        <li>OPENSTREETMAP CONTRIBUTORS. <em>OpenStreetMap</em>: extratos do Brasil e da América do Sul de 8 de dezembro de 2026 (Geofabrik). Licença ODbL.</li>
-                        <li>OVERTURE MAPS FOUNDATION. <em>Overture Maps</em>: tema de transporte (vias da TomTom), versão 2026-11-18.0. Licença ODbL.</li>
-                        <li>MICROSOFT. <em>Road Detections</em>: global road extraction from Bing Maps imagery, edição de 2025-04-28. Licença ODbL.</li>
-                        <li>PROJETO MAPBIOMAS. <em>Mapa de cobertura e uso da terra do Brasil em 10 metros</em>, 2022.</li>
-                        <li>ZANAGA, D. et al. <em>ESA WorldCover 10 m 2021 v200</em>. 2022. Licença CC BY 4.0.</li>
-                        <li>WEISS, D. J. et al. A global map of travel time to cities to assess inequalities in accessibility in 2015. <em>Nature</em>, v. 553, p. 333-336, 2018. DOI: 10.1038/nature25181.</li>
-                        <li>HAWKER, L. et al. A 30 m global map of elevation with forests and buildings removed. <em>Environmental Research Letters</em>, v. 17, n. 2, 024016, 2022. DOI: 10.1088/1748-9326/ac4d4f. (FABDEM V1-2, Universidade de Bristol, licença CC BY-NC-SA 4.0.)</li>
-                        <li>PEREIRA, R. H. M.; BRAGA, C. K. V.; SERRA, B.; NADALIN, V. G. <em>Desigualdades socioespaciais de acesso a oportunidades nas cidades brasileiras, 2019</em>. Texto para Discussão 2535. Brasília: Ipea, 2020.</li>
-                        <li>PEREIRA, R. H. M. et al. r5r: Rapid Realistic Routing on Multimodal Transport Networks with R5 in R. <em>Findings</em>, 2021. DOI: 10.32866/001c.21262.</li>
-                        <li>UBER TECHNOLOGIES. <em>H3</em>: a hexagonal hierarchical geospatial indexing system. Licença Apache 2.0.</li>
-                        <li>TOBLER, W. <em>Three presentations on geographical analysis and modeling</em>. Technical Report 93-1. Santa Barbara: NCGIA, 1993.</li>
-                        <li>Contornos dos municípios e das unidades da federação: IBGE, malha municipal de 2022 (pelo pacote geobr). Mapa interativo: Leaflet. Letra: Source Sans 3 (licença SIL Open Font).</li>
-                </ul>
+        <section class="metodo-parte metodo-alt" id="m-situacoes" aria-labelledby="t-m6">
+                <div class="largura texto-estreito">
+                        <p class="sobretitulo">6. As cinco situações</p>
+                        <h2 id="t-m6">Por que a escola com EJA está longe</h2>
+                        <p>Cada pessoa da demanda potencial está numa de cinco situações, nesta ordem. As cinco somam 100%.</p>
+                        <ol class="lista-situacoes">
+                                <li style="--cor: #536857"><strong>Perto de escola com EJA.</strong> Há escola com EJA a até 30 minutos a pé, em qualquer município.</li>
+                                <li style="--cor: #3c6e8f"><strong>Longe de estrada, perto de rio.</strong> No campo, sem estrada a até 1,6 km, com rio navegável, linha de barco ou água larga a até 1 km, e sem escola com EJA a até 30 minutos a pé. Onde o uso de barco está registrado, é o acesso de barco.</li>
+                                <li style="--cor: #9d4333"><strong>Município sem escola com EJA.</strong> Nenhuma escola pública do município tem EJA da etapa.</li>
+                                <li style="--cor: #f0d685"><strong>Perto de escola pública sem EJA.</strong> A escola com EJA está a mais de 30 minutos a pé, mas há escola pública sem EJA a até 30 minutos.</li>
+                                <li style="--cor: #f0855e"><strong>Sem escola pública perto.</strong> Não há nenhuma escola pública a até 30 minutos a pé.</li>
+                        </ol>
+                        <p class="nota">Nos gráficos do site, as cinco aparecem em outra ordem: das que dependem de escola às que dependem do lugar.</p>
+                </div>
+        </section>
 
-                <h2>Como citar</h2>
-                <p class="citacao">BARBOSA, Rogério J.; PETRUS, Joyce; MISSE FILHO, Michel; BARCELOS, Natália da Silva. <em>Acessibilidade a pé às escolas com EJA</em>: site do estudo. Rio de Janeiro: CERES/IESP-UERJ; Secadi-MEC, <span id="sobre-ano"></span>. Versão preliminar, gerada em <span data-gerado></span>.</p>
-                <p class="nota">Estudo realizado pelo CERES/IESP-UERJ para a Secretaria de Educação Continuada, Alfabetização de Jovens e Adultos, Diversidade e Inclusão (Secadi) do Ministério da Educação. Acompanham este site um relatório por recorte, uma nota técnica, as notas metodológicas e um banco de dados em planilha.</p>
-        </div>
-</section>
+        <section class="metodo-parte" id="m-rio" aria-labelledby="t-m7">
+                <div class="largura texto-estreito">
+                        <p class="sobretitulo">7. O rio</p>
+                        <h2 id="t-m7">A distância pela água até o porto</h2>
+                        <p>Para quem mora longe de estrada e perto de rio, o site mede a distância pelo rio até o porto mais próximo: o ponto do rio de onde se chega a pé, em até 30 minutos, a uma escola com EJA. O rio é navegável quando há água visível ao lado da linha do rio nas imagens de satélite, ou quando ele aparece como rio largo no OpenStreetMap. O tempo de barco não é medido.</p>
+                        <p>O registro de uso de barco vem de três fontes: o Censo 2022, o transporte escolar pelo rio e o Censo Escolar. Só onde ele existe o site fala em <strong>acesso de barco</strong>.</p>
+                </div>
+                <figure class="largura metodo-figura">
+                        <img src="figuras/conceito_7.png" width="1100" height="860" loading="lazy" decoding="async" alt="Mapa de um trecho do rio Maratauira, em Abaetetuba, no Pará. Uma casa na comunidade de Maracapucu-Miri, a 70 metros do rio, está a 8,2 km do porto pelo rio. O porto é o ponto do rio a até 30 minutos a pé de uma escola com EJA; a escola com EJA mais próxima do porto está a 1,0 km em linha reta.">
+                        <figcaption class="nota">Da casa ao porto, 8,2 km pelo rio; do porto à escola com EJA, 1,0 km em linha reta (Abaetetuba, no Pará).</figcaption>
+                </figure>
+        </section>
+
+        <section class="metodo-parte metodo-alt" id="m-anos" aria-labelledby="t-m8">
+                <div class="largura texto-estreito">
+                        <p class="sobretitulo">8. Os três anos</p>
+                        <h2 id="t-m8">2010, 2022 e 2025</h2>
+                        <p>Cada ano junta as escolas com EJA daquele ano com a moradia do Censo mais próximo: a do Censo 2010 em 2010; a do Censo 2022 em 2022 e em 2025. As ruas e estradas são as mesmas nos três anos (as de 2026), e a cobertura do solo é a de 2022: o que muda de um ano para o outro são as escolas e o lugar onde mora a demanda.</p>
+                        <p>A mudança de 2010 para 2022 se separa em duas partes: a das escolas (as escolas de 2010 e as de 2022 com a mesma demanda) e a da demanda (as mesmas escolas com a demanda de 2010 e a de 2022).</p>
+                </div>
+        </section>
+
+        <section class="metodo-parte" id="m-taxa" aria-labelledby="t-m9">
+                <div class="largura texto-estreito">
+                        <p class="sobretitulo">9. A taxa de atendimento</p>
+                        <h2 id="t-m9">Matrículas para cada 100 pessoas da demanda</h2>
+                        <p>A taxa de atendimento divide as matrículas de EJA das redes estadual e municipal no ano (presenciais, semipresenciais ou a distância), pelo município da escola, pela demanda potencial, pelo município onde as pessoas moram. Ela compara as matrículas de um ano com a população do Censo: não diz quanto da demanda está na escola. Num município pequeno, pode ser alta, porque a escola recebe alunos dos vizinhos, ou zero, com a demanda estudando no município ao lado.</p>
+                </div>
+        </section>
+
+        <section class="metodo-parte metodo-alt" id="m-limites" aria-labelledby="t-m10">
+                <div class="largura texto-estreito">
+                        <p class="sobretitulo">10. O que o site não mede</p>
+                        <h2 id="t-m10">Os limites</h2>
+                        <ol class="limitacoes">
+                                <li><strong>A demanda de cada hexágono é uma estimativa.</strong> O Censo mede a demanda em áreas de ponderação; a repartição entre os setores recupera boa parte da diferença entre bairros, mas não toda.</li>
+                                <li><strong>A escola com EJA conta em qualquer forma de ensino.</strong> A escola com EJA só semipresencial ou a distância conta como perto, embora o estudante não vá à escola todos os dias.</li>
+                                <li><strong>Parte das escolas tem localização aproximada.</strong> Sem o ponto do Inep nem o endereço, a escola fica no centro da localidade ou do município, o que a aproxima da demanda urbana e a afasta da rural.</li>
+                                <li><strong>As ruas são as de hoje.</strong> A mesma malha vale para os três anos; em 2010, provavelmente havia menos ruas. As estradas vistas em imagens de satélite não foram conferidas em campo.</li>
+                                <li><strong>Só a caminhada é medida em tempo,</strong> à mesma velocidade para todos, sem o trânsito, a iluminação ou a segurança à noite. O ônibus e o transporte escolar não entram.</li>
+                                <li><strong>Perto não quer dizer vaga.</strong> O site mede a distância até a escola com EJA, não as turmas, os turnos ou as vagas.</li>
+                        </ol>
+                </div>
+        </section>
+
+        <section class="metodo-parte" id="m-fontes" aria-labelledby="t-m11">
+                <div class="largura texto-estreito">
+                        <p class="sobretitulo">11. Fontes</p>
+                        <h2 id="t-m11">De onde vêm os dados</h2>
+                        <ul class="fontes">
+                                <li>IBGE. <em>Censo Demográfico 2010</em> e <em>Censo Demográfico 2022</em>: resultados do universo e da amostra; grade estatística.</li>
+                                <li>IBGE. <em>Cadastro Nacional de Endereços para Fins Estatísticos</em> (CNEFE), 2010 e 2022.</li>
+                                <li>IBGE. <em>Arranjos populacionais e concentrações urbanas do Brasil</em>; malha municipal de 2022.</li>
+                                <li>Inep. <em>Censo Escolar da Educação Básica</em>: microdados de 2010, 2022 e 2025; Catálogo de Escolas.</li>
+                                <li>OpenStreetMap: extratos do Brasil e da América do Sul de 8 de dezembro de 2026 (licença ODbL).</li>
+                                <li>Overture Maps Foundation: vias da TomTom, versão 2026-11-18.0 (licença ODbL).</li>
+                                <li>Microsoft. <em>Road Detections</em>, edição de 28 de abril de 2025 (licença ODbL).</li>
+                                <li>Projeto MapBiomas: mapa de cobertura e uso da terra do Brasil em 10 metros, 2022. ESA WorldCover 2021, fora do Brasil.</li>
+                                <li>Weiss, D. J. et al. A global map of travel time to cities to assess inequalities in accessibility in 2015. <em>Nature</em>, v. 553, 2018: velocidades a pé por cobertura do solo.</li>
+                                <li>Hawker, L. et al. A 30 m global map of elevation with forests and buildings removed. <em>Environmental Research Letters</em>, v. 17, 2022 (FABDEM).</li>
+                                <li>Tobler, W. <em>Three presentations on geographical analysis and modeling</em>. NCGIA, 1993: a velocidade a pé conforme a inclinação.</li>
+                                <li>Pereira, R. H. M. et al. r5r: Rapid Realistic Routing on Multimodal Transport Networks with R5 in R. <em>Findings</em>, 2021: o cálculo dos caminhos.</li>
+                                <li>H3, sistema de hexágonos da Uber (licença Apache 2.0). Mapa interativo: Leaflet. Letra: Source Sans 3 (licença SIL Open Font).</li>
+                        </ul>
+                        <h3>Como citar</h3>
+                        <p class="citacao">BARBOSA, Rogério J.; PETRUS, Joyce; MISSE FILHO, Michel; BARCELOS, Natália da Silva. <em>Acessibilidade a pé às escolas com EJA</em>. Rio de Janeiro: CERES/IESP-UERJ; Secadi-MEC, <span data-n="g_ano">—</span>. Versão preliminar, dados de <span data-n="gerado">—</span>.</p>
+                        <p><a class="botao" href="#/dados">Baixar os dados <span aria-hidden="true">→</span></a></p>
+                </div>
+        </section>
+</div>
 
 </main>
 
 <footer class="rodape">
-        <div class="largura">
-                <p>Acessibilidade a pé às escolas com EJA · CERES/IESP-UERJ para a Secadi-MEC · Versão preliminar, gerada em <span data-gerado></span>. Funciona sem internet, exceto os mapas de fundo de ruas e de satélite.</p>
+        <div class="largura rodape-grade">
+                <div>
+                        <p class="rodape-nome">Acessibilidade a pé às escolas com EJA</p>
+                        <p>Estudo do Centro de Estudos da Riqueza e da Estratificação Social (CERES) do Instituto de Estudos Sociais e Políticos da Universidade do Estado do Rio de Janeiro (IESP-UERJ) para a Secretaria de Educação Continuada, Alfabetização de Jovens e Adultos, Diversidade e Inclusão (Secadi) do Ministério da Educação.</p>
+                        <p>Versão preliminar. Dados gerados em <span data-n="gerado">—</span>.</p>
+                </div>
+                <nav aria-label="Rodapé">
+                        <ul>
+                                <li><a href="#/">Início</a></li>
+                                <li><a href="#/buscar">Ache o seu município</a></li>
+                                <li><a href="#/mapa">Explorar o mapa</a></li>
+                                <li><a href="#/comparar">Comparar</a></li>
+                                <li><a href="#/rios">A Amazônia e os rios</a></li>
+                                <li><a href="#/metodo">Como se mede</a></li>
+                                <li><a href="#/dados">Baixar os dados</a></li>
+                        </ul>
+                </nav>
         </div>
 </footer>
 
-<div id="dica" class="dica" role="tooltip" hidden></div>
+<!-- A dica que aparece ao tocar ou passar o mouse num gráfico -->
+<div id="dica" class="dica" role="status" aria-live="polite" hidden></div>
 
-<script src="lib/leaflet/leaflet.js"></script>
-<script src="dados/base.js"></script>
-<script src="dados/geo.js"></script>
-<script src="js/comum.js"></script>
-<script src="js/graficos.js"></script>
-<script src="js/mapa.js"></script>
-<script src="js/paginas.js"></script>
+<!-- Os dados leves primeiro; os contornos (geo.js, pedidos no alto da
+     página), as escolas em destaque e os hexágonos de cada região são
+     carregados quando uma página precisa deles -->
+<script defer src="lib/leaflet/leaflet.js"></script>
+<script defer src="dados/base.js"></script>
+<script defer src="js/nucleo.js"></script>
+<script defer src="js/graficos.js"></script>
+<script defer src="js/mapas.js"></script>
+<script defer src="js/inicio.js"></script>
+<script defer src="js/lugar.js"></script>
+<script defer src="js/explorar.js"></script>
+<script defer src="js/comparar.js"></script>
+<script defer src="js/dados.js"></script>
+<script defer src="js/rios.js"></script>
 </body>
 </html>
