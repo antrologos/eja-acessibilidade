@@ -44,6 +44,7 @@
         var est = {ano: EJA.ANO_FINAL, etapa: "total", ordem: "longe", minuto: 30};
         var partes = {};        // os elementos de cada bloco
         var mapa = null;        // o mapa (M.hexagonos ou M.municipios)
+        var mapaRio = null;     // o mapa dos hexágonos pela distância pelo rio
         var situacoes = null;
 
         function eMun() {
@@ -699,6 +700,66 @@
                                        texto: "Moram no campo, sem estrada a até 1,6 km, com rio a até 1 km e sem escola com EJA a até 30 minutos a pé. O porto é o ponto do rio de onde se chega a pé, em até 30 minutos, a uma escola com EJA; a distância é medida pelo rio. Todas as etapas."}));
                 c.appendChild(el("p", {classe: "bloco-acao"}, el("a", {classe: "botao botao-claro", href: "#/rios"},
                                                "Ler: a Amazônia e os rios →")));
+                // No município, o mapa dos hexágonos pela distância pelo rio
+                // até o porto, com o satélite por baixo (feito uma vez só:
+                // não muda com o ano)
+                if (eMun() && p > 0 && !partes.rioMapa) {
+                        var caixa = el("div");
+                        partes.rioMapa = el("div", {classe: "bloco-corpo", id: "mapa-rio-municipio"}, [
+                                el("p", {classe: "bloco-frase",
+                                         texto: "No mapa, cada hexágono longe de estrada e perto de rio tem a cor da distância pelo rio até o porto mais próximo de uma escola com EJA (" + EJA.ANO_FINAL + "). Use o botão no canto do mapa para trocar o satélite pelas ruas ou tirar o fundo."}),
+                                caixa
+                        ]);
+                        partes.rio.corpo.parentNode.appendChild(partes.rioMapa);
+                        // (o M.hexagonos só pede os hexágonos quando o mapa
+                        // chega perto da tela)
+                        mapaRio = M.hexagonos(caixa, {
+                                codigo: lugar.codigo, ano: EJA.ANO_FINAL, etapa: "total", modo: "rio",
+                                rotulo: "Mapa de " + lugar.nome + ": os hexágonos pela distância pelo rio até o porto"
+                        });
+                }
+                if (partes.rioMapa) {
+                        partes.rioMapa.hidden = !(p > 0);
+                }
+        }
+
+        // 9b. Quem mora em presídio ---------------------------------------------------
+        // Do Censo 2022 (moradia) e do Censo Escolar 2025 (escolas nas
+        // unidades); não muda com o ano nem com a etapa
+        function desenharPresidio() {
+                partes.presidio.sec.hidden = true;
+                EJA.carregar("dados/prioridades.js", function () {
+                        var P = EJA.prioridade.presidio;
+                        var dem = 0;
+                        var com = 0;
+                        var esc = 0;
+                        for (var k = 0; k < P.mun.length; k++) {
+                                var l = eMun() ? null : EJA.lugar("Município", String(P.mun[k]));
+                                var dentro = eMun() ? String(P.mun[k]) === String(lugar.codigo) :
+                                        l && (lugar.nivel === "UF" ? l.uf === lugar.codigo :
+                                              EJA.dados.meta.regiao_uf[l.uf] === lugar.codigo);
+                                if (dentro) {
+                                        dem += P.dem[k];
+                                        com += P.com[k];
+                                        esc += P.esc[k] || 0;
+                                }
+                        }
+                        if (dem < 1) {
+                                return;
+                        }
+                        var c = EJA.limpar(partes.presidio.corpo);
+                        c.appendChild(el("div", {classe: "cartoes cartoes-3"}, [
+                                cartao("Demanda potencial que mora em presídio", fmt.curto(dem),
+                                       "pessoas, Censo 2022"),
+                                cartao("Em presídio com escola com EJA", fmt.pct(com / dem),
+                                       fmt.curto(com) + " pessoas"),
+                                cartao("Escolas com EJA em unidades prisionais ou socioeducativas", fmt.n(esc),
+                                       "em 2025")
+                        ]));
+                        c.appendChild(el("p", {classe: "nota",
+                                               texto: "Pessoas da demanda potencial que moravam em estabelecimento penal no Censo 2022. Estão na demanda potencial, mas fora das medidas de caminhada: a escola delas é a da própria unidade. \"Com escola com EJA\": o presídio tem escola com EJA dentro dele em 2025."}));
+                        partes.presidio.sec.hidden = false;
+                });
         }
 
         // 10. A página -----------------------------------------------------------------
@@ -743,7 +804,9 @@
         }
         function montar() {
                 M.desfazer(mapa);
+                M.desfazer(mapaRio);
                 mapa = null;
+                mapaRio = null;
                 EJA.limpar(alvo);
                 partes = {};
                 acima = EJA.acima(lugar);
@@ -793,6 +856,7 @@
                         blocos.push(bloco("municipios", "Os municípios", "Onde há mais gente longe da escola com EJA"));
                 }
                 blocos.push(bloco("rio", "Onde a estrada não chega", "Longe de estrada, perto de rio", "bloco-rio"));
+                blocos.push(bloco("presidio", "Presídios", "Quem mora em presídio"));
                 blocos.push(el("section", {classe: "bloco bloco-alt", "aria-labelledby": "t-outro"},
                         el("div", {classe: "largura texto-estreito"}, [
                                 el("h2", {id: "t-outro", texto: "Ver outro lugar"}),
@@ -806,6 +870,7 @@
                 alvo.appendChild(el("article", {classe: "lugar"}, blocos));
                 atualizar();
                 montarMapa();
+                desenharPresidio();
                 if (eMun()) {
                         EJA.aoEntrar(partes.escolas.sec, desenharEscolas);
                 }

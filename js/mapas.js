@@ -18,8 +18,12 @@
    mapa" é a exceção: ele ocupa a tela e já abre solto.
 
    Os contornos (dados/geo.js) e os hexágonos (dados/celulas/<região>.js) são
-   arquivos pesados: só são pedidos quando o mapa chega perto da tela. Não há
-   mapa de fundo: ele exigiria internet.
+   arquivos pesados: só são pedidos quando o mapa chega perto da tela.
+
+   Mapa de fundo: todo mapa tem, no canto, a escolha entre nenhum, ruas e
+   satélite (com os nomes de lugares e vias), em blocos da Esri pedidos pela
+   internet. Com fundo, os dados ficam translúcidos, para deixar ver as ruas
+   e os rios. Sem internet, o fundo não aparece e o mapa funciona igual.
 
    Formato dos dados (script 10_site.R): os contornos vêm em décimos de
    milésimo de grau, cada ponto como a diferença do anterior; o centro de
@@ -90,9 +94,41 @@
                 alvo.appendChild(m.bloco);
                 return m;
         }
+        // O mapa de fundo (Esri): a escolha no canto de cima, à direita;
+        // padrao é "Ruas", "Satélite" ou nada (sem fundo)
+        function blocosEsri(servico) {
+                return L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/" +
+                                   servico + "/MapServer/tile/{z}/{y}/{x}",
+                                   {maxZoom: 19, maxNativeZoom: 18,
+                                    attribution: "Fundo: Esri, Maxar, Earthstar Geographics, HERE, " +
+                                                 "Garmin, OpenStreetMap e colaboradores"});
+        }
+        var NOME_SEM = "Sem mapa de fundo";
+        M.fundo = function (map, padrao) {
+                var fundos = {};
+                fundos[NOME_SEM] = L.layerGroup();
+                fundos.Ruas = blocosEsri("World_Street_Map");
+                fundos["Satélite"] = L.layerGroup([
+                        blocosEsri("World_Imagery"),
+                        blocosEsri("Reference/World_Transportation"),
+                        blocosEsri("Reference/World_Boundaries_and_Places")
+                ]);
+                var dados = map.getPane("overlayPane");
+                function translucido(nome) {
+                        dados.style.opacity = nome === NOME_SEM ? "" : "0.72";
+                }
+                map.on("baselayerchange", function (ev) {
+                        translucido(ev.name);
+                });
+                var ini = fundos[padrao] ? padrao : NOME_SEM;
+                fundos[ini].addTo(map);
+                translucido(ini);
+                L.control.layers(fundos, null, {position: "topright"}).addTo(map);
+                L.control.attribution({prefix: false, position: "bottomright"}).addTo(map);
+        };
         // O mapa do Leaflet, travado: sem arrastar, sem zoom, sem teclado
         function criarMapa(no, opc) {
-                return L.map(no, {
+                var map = L.map(no, {
                         preferCanvas: true,
                         zoomControl: false,
                         attributionControl: false,
@@ -108,6 +144,8 @@
                         keyboard: false,
                         tap: false
                 });
+                M.fundo(map, opc.fundo);
+                return map;
         }
         // Liga o botão "Mover e aproximar": solto, o mapa arrasta, aproxima e
         // cresce; travado de novo, volta ao enquadramento inicial
@@ -906,9 +944,10 @@
                                 zoomSnap: 0.5,
                                 zoomDelta: 1,
                                 minZoom: 3,
-                                maxZoom: 15,
+                                maxZoom: 17,
                                 tap: false
                         });
+                        M.fundo(map, null);
                         L.control.zoom({position: "topleft", zoomInTitle: "Aproximar",
                                         zoomOutTitle: "Afastar"}).addTo(map);
                         var pintor = L.canvas({padding: 0.3});
@@ -1286,7 +1325,8 @@
                                         ks.push(k);
                                 }
                         }
-                        map = criarMapa(m.mapa, {minZoom: 4, maxZoom: 16});
+                        map = criarMapa(m.mapa, {minZoom: 4, maxZoom: 17,
+                                                 fundo: opc.modo === "rio" ? "Satélite" : "Ruas"});
                         // O contorno do município (branco) e os dos vizinhos da
                         // mesma região (cinza claro), por baixo dos hexágonos
                         var pintor = L.canvas({padding: 0.3});
@@ -1453,6 +1493,50 @@
 
         // Desfaz o mapa de uma página que vai ser montada de novo: o Leaflet
         // solta os eventos da janela e a memória dos contornos
+        // Pontos (as escolas da página "Onde agir"): um círculo por ponto,
+        // com a área proporcional ao valor; o toque escreve o nome e o
+        // detalhe embaixo do mapa. pontos: [{lat, lon, valor, titulo,
+        // detalhe, cor}]
+        M.pontos = function (alvo, pontos, opc) {
+                var m = moldura(alvo, opc.rotulo);
+                var obj = {map: null};
+                var map = criarMapa(m.mapa, {minZoom: 3, maxZoom: 17, fundo: "Ruas"});
+                var maximo = Math.max.apply(null, pontos.map(function (p) {
+                        return p.valor;
+                }).concat([1]));
+                var grupo = pontos.map(function (p) {
+                        var c = L.circleMarker([p.lat, p.lon], {
+                                radius: 2.5 + 8.5 * Math.sqrt(p.valor / maximo),
+                                color: "#ffffff", weight: 1, fillColor: p.cor || "#9d4333",
+                                fillOpacity: 0.85
+                        });
+                        c.on("click", function (ev) {
+                                L.DomEvent.stopPropagation(ev);
+                                EJA.limpar(m.info).appendChild(el("p", {}, [
+                                        el("strong", {texto: p.titulo}), " · " + p.detalhe]));
+                        });
+                        c.on("mouseover", function (ev) {
+                                EJA.dica.mostrar({titulo: p.titulo, linhas: [{valor: p.detalhe}]},
+                                                 ev.originalEvent.clientX, ev.originalEvent.clientY);
+                        });
+                        c.on("mouseout", function () {
+                                EJA.dica.esconder();
+                        });
+                        return c.addTo(map);
+                });
+                var limites = L.featureGroup(grupo).getBounds();
+                function enquadrar() {
+                        map.fitBounds(limites, {padding: [16, 16], maxZoom: 13, animate: false});
+                }
+                enquadrar();
+                m.aviso.hidden = true;
+                ligarTrava(m, map, enquadrar);
+                if (opc.legenda) {
+                        m.legenda.appendChild(el("p", {classe: "nota", texto: opc.legenda}));
+                }
+                obj.map = map;
+                return obj;
+        };
         M.desfazer = function (obj) {
                 if (obj && obj.map) {
                         obj.map.remove();
