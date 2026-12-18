@@ -2235,3 +2235,38 @@ h1[tabindex="-1"]:focus-visible {
 .agir-controles {
         margin-top: 1.25rem;
 }
+/* A régua da opacidade das cores, no canto do mapa (só com mapa de fundo) */
+.mapa-opacidade {
+        background: #ffffff;
+        padding: 0.35rem 0.6rem;
+        font-size: 0.8rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+}
+.mapa-opacidade[hidden] {
+        display: none;
+}
+.mapa-opacidade input {
+        width: 7.5rem;
+}
+/* O balão do toque num município, hexágono ou escola */
+.mapa-balao .leaflet-popup-content {
+        margin: 0.6rem 0.8rem;
+        font-size: 0.9rem;
+        line-height: 1.35;
+}
+.mapa-balao .leaflet-popup-content p {
+        margin: 0.2rem 0;
+}
+.mapa-balao .mapa-info-caixa {
+        border: 0;
+        padding: 0;
+        margin: 0;
+        background: none;
+        box-shadow: none;
+}
+.mapa-balao a.botao,
+.mapa-balao a.botao:hover {
+        color: #ffffff;
+}

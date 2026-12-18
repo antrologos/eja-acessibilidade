@@ -674,16 +674,21 @@
                 var p = EJA.v(lugar.i, "dec_fluvial", o({etapa: "total"}));
                 var d = EJA.v(lugar.i, "demanda", o({etapa: "total"}));
                 var ilha = EJA.v(lugar.i, "p_ilha_sem_ligacao", o({etapa: "total"}));
-                var tem = (p > 0 && p * d >= 1) || (ilha > 0 && ilha * d >= 1);
+                // Só com 100 pessoas ou mais (o mesmo corte da página dos
+                // rios): poucas pessoas perto de um lago ou represa, longe de
+                // estrada, não fazem do município um lugar do acesso pelo rio
+                var temRio = p > 0 && p * d >= 100;
+                var temIlha = ilha > 0 && ilha * d >= 100;
+                var tem = temRio || temIlha;
                 partes.rio.sec.hidden = !tem;
                 if (!tem) {
                         return;
                 }
                 var km = EJA.v(lugar.i, "km_porto_mediano", o({etapa: "total"}));
                 var cartoes = el("div", {classe: "cartoes cartoes-3"});
-                if (p > 0) {
+                if (temRio) {
                         var exato = rioLinha();
-                        cartoes.appendChild(cartao("Longe de estrada, perto de rio",
+                        cartoes.appendChild(cartao("Moram longe de estrada e perto de rio",
                                                    fmt.curto(exato === null ? p * d : exato),
                                                    "pessoas · " + fmt.pct(p) + " da demanda potencial, " + est.ano));
                         if (km !== null) {
@@ -691,7 +696,7 @@
                                                            "do porto, pelo rio"));
                         }
                 }
-                if (ilha > 0 && ilha * d >= 1) {
+                if (temIlha) {
                         cartoes.appendChild(cartao("Em ilhas sem ligação por terra", fmt.curto(ilha * d),
                                                    "pessoas, em ilhas sem escola com EJA"));
                 }
@@ -703,11 +708,11 @@
                 // No município, o mapa dos hexágonos pela distância pelo rio
                 // até o porto, com o satélite por baixo (feito uma vez só:
                 // não muda com o ano)
-                if (eMun() && p > 0 && !partes.rioMapa) {
+                if (eMun() && temRio && !partes.rioMapa) {
                         var caixa = el("div");
                         partes.rioMapa = el("div", {classe: "bloco-corpo", id: "mapa-rio-municipio"}, [
                                 el("p", {classe: "bloco-frase",
-                                         texto: "No mapa, cada hexágono longe de estrada e perto de rio tem a cor da distância pelo rio até o porto mais próximo de uma escola com EJA (" + EJA.ANO_FINAL + "). Use o botão no canto do mapa para trocar o satélite pelas ruas ou tirar o fundo."}),
+                                         texto: "No mapa, com o satélite por baixo, os hexágonos onde a estrada não chega vão do amarelo (o porto da escola com EJA fica perto, pelo rio) à terracota escura (fica a mais de 100 km). Em verde, quem já tem escola com EJA a até 30 minutos a pé; em cinza-claro, quem está longe da escola, mas tem caminho por terra. Toque num hexágono para ver a distância e quantas pessoas moram nele (" + EJA.ANO_FINAL + ")."}),
                                 caixa
                         ]);
                         partes.rio.corpo.parentNode.appendChild(partes.rioMapa);
@@ -719,7 +724,7 @@
                         });
                 }
                 if (partes.rioMapa) {
-                        partes.rioMapa.hidden = !(p > 0);
+                        partes.rioMapa.hidden = !temRio;
                 }
         }
 
@@ -855,7 +860,7 @@
                 } else {
                         blocos.push(bloco("municipios", "Os municípios", "Onde há mais gente longe da escola com EJA"));
                 }
-                blocos.push(bloco("rio", "Onde a estrada não chega", "Longe de estrada, perto de rio", "bloco-rio"));
+                blocos.push(bloco("rio", "Onde a estrada não chega", "Quem depende do rio para chegar à escola", "bloco-rio"));
                 blocos.push(bloco("presidio", "Presídios", "Quem mora em presídio"));
                 blocos.push(el("section", {classe: "bloco bloco-alt", "aria-labelledby": "t-outro"},
                         el("div", {classe: "largura texto-estreito"}, [

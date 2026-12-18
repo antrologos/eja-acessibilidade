@@ -71,8 +71,9 @@
                 azulClaro: "#a9b8c4",
                 // Proporção da demanda perto: da terracota (pouca) ao verde
                 prop5: ["#9d4333", "#f0855e", "#f0d685", "#819984", "#384b3c"],
-                // Km pelo rio até o porto: azul, do claro (perto) ao escuro
-                km5: ["#deebf7", "#9ecae1", "#6baed6", "#2171b5", "#08306b"]
+                // Km pelo rio até o porto: do amarelo (perto) à terracota
+                // escura (muito longe), as cores de "pior" do site
+                km5: ["#f0d685", "#f0a868", "#da6f4a", "#9d4333", "#4a1f18"]
         };
         // Faixas de tempo a pé nas barras (base: toda a demanda; a última
         // inclui quem passa de 120 minutos, o limite do cálculo, e quem não

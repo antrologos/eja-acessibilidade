@@ -11,11 +11,12 @@
                     escola com EJA ou pela distância pelo rio até o porto, e
                     as escolas (página do município e página dos rios)
 
-   Nenhum mapa prende a rolagem da página: todos abrem travados (o dedo que
-   passa por cima rola a página) e só se movem depois do botão "Mover e
-   aproximar". O toque num município ou num hexágono funciona nos dois
-   estados e escreve o número embaixo do mapa. O mapa da página "Explorar o
-   mapa" é a exceção: ele ocupa a tela e já abre solto.
+   Todos os mapas abrem prontos para usar: arrastar, aproximar com os dedos,
+   com os botões + e − ou com dois cliques. A roda do mouse só aproxima
+   depois de um clique no mapa (antes, ela rola a página) e deixa de
+   aproximar quando o mouse sai dele. O botão embaixo do mapa volta ao
+   enquadramento inicial. O toque num município ou num hexágono escreve o
+   número embaixo do mapa.
 
    Os contornos (dados/geo.js) e os hexágonos (dados/celulas/<região>.js) são
    arquivos pesados: só são pedidos quando o mapa chega perto da tela.
@@ -114,18 +115,50 @@
                         blocosEsri("Reference/World_Boundaries_and_Places")
                 ]);
                 var dados = map.getPane("overlayPane");
+                // A régua da opacidade dos dados: só aparece com fundo
+                var regua = el("input", {type: "range", min: "20", max: "100", step: "5", value: "75",
+                                         "aria-label": "Opacidade das cores do mapa"});
+                var caixa = el("div", {classe: "leaflet-bar mapa-opacidade"}, [
+                        el("label", {texto: "Cores do mapa"}), regua
+                ]);
+                L.DomEvent.disableClickPropagation(caixa);
+                L.DomEvent.disableScrollPropagation(caixa);
+                var controle = L.control({position: "topleft"});
+                controle.onAdd = function () {
+                        return caixa;
+                };
                 function translucido(nome) {
-                        dados.style.opacity = nome === NOME_SEM ? "" : "0.72";
+                        var com = nome !== NOME_SEM;
+                        caixa.hidden = !com;
+                        dados.style.opacity = com ? String(regua.value / 100) : "";
                 }
+                regua.addEventListener("input", function () {
+                        dados.style.opacity = String(regua.value / 100);
+                });
                 map.on("baselayerchange", function (ev) {
                         translucido(ev.name);
                 });
                 var ini = fundos[padrao] ? padrao : NOME_SEM;
                 fundos[ini].addTo(map);
                 translucido(ini);
-                L.control.layers(fundos, null, {position: "topright"}).addTo(map);
+                L.control.layers(fundos, null, {position: "topleft"}).addTo(map);
+                controle.addTo(map);
                 L.control.attribution({prefix: false, position: "bottomright"}).addTo(map);
         };
+        // O balão no mapa, com o mesmo texto que vai para baixo dele (o
+        // número do município, do hexágono ou da escola tocada); some quando
+        // o toque não acha nada
+        function balao(map, latlng, origem) {
+                if (!map || !latlng || !origem || !origem.firstChild ||
+                    origem.querySelector(".mapa-convite")) {
+                        if (map) {
+                                map.closePopup();
+                        }
+                        return;
+                }
+                L.popup({maxWidth: 280, minWidth: 160, className: "mapa-balao", autoPanPaddingTopLeft: [12, 72], autoPanPaddingBottomRight: [12, 12]})
+                        .setLatLng(latlng).setContent(origem.cloneNode(true)).openOn(map);
+        }
         // O mapa do Leaflet, travado: sem arrastar, sem zoom, sem teclado
         function criarMapa(no, opc) {
                 var map = L.map(no, {
@@ -147,43 +180,32 @@
                 M.fundo(map, opc.fundo);
                 return map;
         }
-        // Liga o botão "Mover e aproximar": solto, o mapa arrasta, aproxima e
-        // cresce; travado de novo, volta ao enquadramento inicial
+        // Solta o mapa: arrastar, aproximar com os dedos, com os botões e
+        // com dois cliques; a roda do mouse só depois de um clique no mapa.
+        // O botão embaixo volta ao enquadramento inicial
         function ligarTrava(m, map, enquadrar) {
-                var zoom = L.control.zoom({position: "topleft", zoomInTitle: "Aproximar",
-                                           zoomOutTitle: "Afastar"});
-                var texto = m.botao.querySelector(".mapa-explorar-texto");
-                var solto = false;
-                var maos = ["dragging", "touchZoom", "scrollWheelZoom", "doubleClickZoom",
-                            "keyboard"];
+                ["dragging", "touchZoom", "doubleClickZoom", "keyboard"].forEach(function (h) {
+                        if (map[h]) {
+                                map[h].enable();
+                        }
+                });
+                // Os botões + e − em cima de tudo no canto (o fundo e a
+                // régua vieram antes)
+                var z = L.control.zoom({position: "topleft", zoomInTitle: "Aproximar",
+                                        zoomOutTitle: "Afastar"}).addTo(map);
+                var canto = z.getContainer().parentNode;
+                canto.insertBefore(z.getContainer(), canto.firstChild);
+                map.on("click", function () {
+                        map.scrollWheelZoom.enable();
+                });
+                map.getContainer().addEventListener("mouseleave", function () {
+                        map.scrollWheelZoom.disable();
+                });
+                m.botao.querySelector(".mapa-explorar-texto").textContent = "Voltar ao mapa inteiro";
                 m.botao.hidden = false;
                 m.botao.addEventListener("click", function (ev) {
                         ev.stopPropagation();
-                        solto = !solto;
-                        maos.forEach(function (h) {
-                                if (map[h]) {
-                                        map[h][solto ? "enable" : "disable"]();
-                                }
-                        });
-                        m.moldura.classList.toggle("mapa-solto", solto);
-                        m.botao.setAttribute("aria-pressed", String(solto));
-                        texto.textContent = solto ? "Voltar à página" : "Mover e aproximar o mapa";
-                        if (solto) {
-                                zoom.addTo(map);
-                        } else {
-                                zoom.remove();
-                        }
-                        // A moldura muda de altura: o Leaflet mede de novo. Solto,
-                        // o mapa sobe para o alto da tela (abaixo dos botões do
-                        // ano, que ficam presos lá: ver scroll-margin-top)
-                        setTimeout(function () {
-                                map.invalidateSize();
-                                if (!solto) {
-                                        enquadrar();
-                                } else {
-                                        m.moldura.scrollIntoView({block: "start"});
-                                }
-                        }, 60);
+                        enquadrar();
                 });
         }
         // Uma legenda de faixas: o título e uma fita de cores com o rótulo
@@ -307,6 +329,7 @@
                                                                   fill: false, color: "#1e1e1e",
                                                                   weight: 2.5}).addTo(map);
                                         mostrarInfo();
+                                        balao(map, ev.latlng, m.info);
                                 });
                                 pol.on("mouseover", function (ev) {
                                         EJA.dica.mostrar(opc.dica(lugar, opc.valor(lugar.i)),
@@ -486,9 +509,12 @@
         // As classes de km pelo rio até o porto
         var KM_LIMITES = [10, 25, 50, 100];
         var KM_ROTULOS = ["até 10 km", "10 a 25", "25 a 50", "50 a 100", "mais de 100"];
-        var COR_SEM_PORTO = "#8c8c8c";
-        var COR_PERTO = "#a9bcab";
-        var COR_LONGE_TERRA = "#e2c9a8";
+        // No mapa do rio: sem porto alcançável (malva média, o pior caso,
+        // fora da escala), perto da escola com EJA (o verde do "perto") e
+        // longe com caminho por terra (malva muito clara, neutra)
+        var COR_SEM_PORTO = "#5e4e54";
+        var COR_PERTO = "#536857";
+        var COR_LONGE_TERRA = "#d9cfd3";
         var COR_VIZINHA = "#8a8580";
 
         // 5. O mapa de explorar ------------------------------------------------
@@ -947,9 +973,9 @@
                                 maxZoom: 17,
                                 tap: false
                         });
-                        M.fundo(map, null);
                         L.control.zoom({position: "topleft", zoomInTitle: "Aproximar",
                                         zoomOutTitle: "Afastar"}).addTo(map);
+                        M.fundo(map, null);
                         var pintor = L.canvas({padding: 0.3});
                         M.contornos("mun").forEach(function (f) {
                                 var lugar = EJA.lugar("Município", f.cod);
@@ -963,10 +989,11 @@
                                         L.DomEvent.stopPropagation(ev);
                                         if (modo === "hex") {
                                                 tocar(ev, lugar);
-                                                return;
+                                        } else {
+                                                realcar(lugar);
+                                                mostrarInfo();
                                         }
-                                        realcar(lugar);
-                                        mostrarInfo();
+                                        balao(map, ev.latlng, opc.noInfo);
                                 });
                                 pol.on("mouseover", function (ev) {
                                         if (modo !== "hex") {
@@ -1195,6 +1222,10 @@
                 // O que há no ponto tocado: uma escola a até 14 px; senão, o
                 // hexágono mais próximo que contém o ponto
                 function tocar(ev) {
+                        tocarSo(ev);
+                        balao(map, ev.latlng, m.info);
+                }
+                function tocarSo(ev) {
                         if (!visiveis) {
                                 return;
                         }
@@ -1288,11 +1319,11 @@
                                 extra.push({nome: "Escola pública sem EJA", cor: "#1e1e1e", forma: "anel"});
                         }
                         if (opc.modo === "rio") {
-                                legendaFaixas(m.legenda, "Longe de estrada e perto de rio: distância pelo rio até o porto",
+                                legendaFaixas(m.legenda, "Onde a estrada não chega: quilômetros pelo rio até o porto mais próximo de uma escola com EJA",
                                               EJA.cores.km5, KM_ROTULOS,
-                                              [{nome: "Perto de rio, sem porto alcançável", cor: COR_SEM_PORTO},
-                                               {nome: "Escola com EJA a até 30 minutos a pé", cor: COR_PERTO},
-                                               {nome: "Longe da escola, com caminho por terra", cor: COR_LONGE_TERRA}]
+                                              [{nome: "Sem porto alcançável pelo rio", cor: COR_SEM_PORTO},
+                                               {nome: "Já tem escola com EJA a até 30 minutos a pé", cor: COR_PERTO},
+                                               {nome: "Longe da escola, mas com caminho por terra", cor: COR_LONGE_TERRA}]
                                               .concat(extra));
                         } else {
                                 legendaFaixas(m.legenda, "Tempo a pé até a escola com EJA mais próxima, " + est.ano,
