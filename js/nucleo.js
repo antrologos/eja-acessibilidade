@@ -942,13 +942,16 @@
                                         return;
                                 }
                                 observador.unobserve(it.target);
-                                esperando = esperando.filter(function (e) {
-                                        if (e.no === it.target) {
-                                                entrar(e);
-                                                return false;
-                                        }
-                                        return true;
+                                // Primeiro tira da fila, depois chama: a função
+                                // pode pôr outro elemento na fila (o mapa que
+                                // espera chegar à tela), e ele não pode se perder
+                                var agora = esperando.filter(function (e) {
+                                        return e.no === it.target;
                                 });
+                                esperando = esperando.filter(function (e) {
+                                        return e.no !== it.target;
+                                });
+                                agora.forEach(entrar);
                         });
                 }, {rootMargin: "0px 0px -12% 0px", threshold: 0.05});
         }
