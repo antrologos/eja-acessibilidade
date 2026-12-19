@@ -201,6 +201,16 @@
                 map.getContainer().addEventListener("mouseleave", function () {
                         map.scrollWheelZoom.disable();
                 });
+                // O gesto de pinça no touchpad chega como roda com a tecla
+                // Ctrl: sem isto, o navegador aproxima a página inteira
+                map.getContainer().addEventListener("wheel", function (ev) {
+                        if (!ev.ctrlKey || map.scrollWheelZoom.enabled()) {
+                                return;
+                        }
+                        ev.preventDefault();
+                        var ponto = map.mouseEventToContainerPoint(ev);
+                        map.setZoomAround(ponto, map.getZoom() - ev.deltaY * 0.02, {animate: false});
+                }, {passive: false});
                 m.botao.querySelector(".mapa-explorar-texto").textContent = "Voltar ao mapa inteiro";
                 m.botao.hidden = false;
                 m.botao.addEventListener("click", function (ev) {
