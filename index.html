@@ -313,7 +313,174 @@
                 </div>
         </section>
 
-        <section class="capitulo capitulo-alt" aria-labelledby="t-r2">
+        <section class="capitulo capitulo-alt rolagem" aria-labelledby="t-rcm">
+                <div class="largura texto-estreito">
+                        <p class="sobretitulo">Como medimos</p>
+                        <h2 id="t-rcm">Do caminho a pé ao caminho de barco, em quinze passos</h2>
+                        <p>Role a página: o mapa ao lado muda a cada passo. Os lugares são reais. Quase todos os passos se passam em Abaetetuba, no Pará, onde a cidade fica em terra firme e parte da população mora nas ilhas, do outro lado do rio.</p>
+                </div>
+                <div class="largura rolagem-grade">
+                        <div class="rolagem-figura">
+                                <div class="rolagem-quadro" id="rolagem-quadro">
+                                        <img class="ativo" data-quadro="1" src="figuras/rios_01.png" width="1000" height="1000" decoding="async" alt="Mapa de Abaetetuba: a cidade, a nordeste, e as ilhas, a oeste, com hexágonos coloridos pela quantidade de pessoas da demanda potencial.">
+                                        <img data-quadro="2" data-src="figuras/rios_02.png" width="1000" height="1000" decoding="async" alt="As ruas do OpenStreetMap em Abaetetuba: muitas na cidade, quase nenhuma nas ilhas.">
+                                        <img data-quadro="3" data-src="figuras/rios_03.png" width="1000" height="1000" decoding="async" alt="Em Chupinguaia, Rondônia, as poucas vias do OpenStreetMap, em cinza, e as muitas vias acrescentadas da Microsoft, em terracota.">
+                                        <img data-quadro="4" data-src="figuras/rios_04.png" width="1000" height="1000" decoding="async" alt="A cobertura do solo em Abaetetuba: floresta em quase toda a terra, a cidade em cinza e manchas de lavoura e campo.">
+                                        <img data-quadro="5" data-src="figuras/rios_05.png" width="1000" height="1000" decoding="async" alt="O relevo de Abaetetuba: terreno quase plano, em tons de bege.">
+                                        <img data-quadro="6" data-src="figuras/rios_06.png" width="1000" height="1000" decoding="async" alt="Os hexágonos de Abaetetuba pelo acesso à rua: verdes na cidade, com rua perto; amarelos onde se anda pelo terreno até a via; azuis nas ilhas, sem via nenhuma por perto.">
+                                        <img data-quadro="7" data-src="figuras/rios_07.png" width="1000" height="1000" decoding="async" alt="Os rios navegáveis de Abaetetuba, em linhas azuis, e a água larga, em azul mais forte.">
+                                        <img data-quadro="8" data-src="figuras/rios_08.png" width="1000" height="1000" decoding="async" alt="A rede de barco: pontos ao longo dos rios e uma grade de pontos na água larga.">
+                                        <img data-quadro="9" data-src="figuras/rios_09.png" width="1000" height="1000" decoding="async" alt="Os portos, em losangos brancos, ao longo da margem da cidade, e as escolas com EJA, em círculos terracota.">
+                                        <img data-quadro="10" data-src="figuras/rios_10.png" width="1000" height="1000" decoding="async" alt="O caminho de uma casa nas ilhas: 8,2 km de barco até o porto, na margem da cidade, e 21 minutos a pé até a escola com EJA.">
+                                        <img data-quadro="11" data-src="figuras/rios_11.png" width="1000" height="1000" decoding="async" alt="Os hexágonos das ilhas coloridos pela distância de barco até o porto: amarelo perto, laranja e vermelho mais longe.">
+                                        <img data-quadro="12" data-src="figuras/rios_12.png" width="1000" height="1000" decoding="async" alt="O rio Madeira entre as usinas de Jirau e de Santo Antônio, em Rondônia: um X vermelho em cada ponto onde a barragem corta a rede de barco e triângulos laranja nas corredeiras.">
+                                        <img data-quadro="13" data-src="figuras/rios_13.png" width="1000" height="1000" decoding="async" alt="As linhas de barco e balsa em volta da ilha do Marajó, de Belém, de Abaetetuba e de Breves.">
+                                        <img data-quadro="14" data-src="figuras/rios_14.png" width="1000" height="1000" decoding="async" alt="Esquema de um rio: rio abaixo, a velocidade do barco soma a da correnteza; rio acima, subtrai.">
+                                        <img data-quadro="15" data-src="figuras/rios_15.png" width="1000" height="1000" decoding="async" alt="O rio Anajás, no Marajó, no mês mais seco: trechos em vermelho, que secam, e as casas que ficam sem rio navegável, em pontos pretos.">
+                                        <span class="rolagem-contador" id="rolagem-contador" aria-hidden="true">1 de 15</span>
+                                </div>
+                        </div>
+                        <ol class="rolagem-passos">
+                                <li class="rolagem-passo ativo" id="passo-1" data-quadro="1">
+                                        <p class="passo-cena">Abaetetuba (PA)</p>
+                                        <h3>1. Onde moram as pessoas</h3>
+                                        <p>O território é dividido em hexágonos. Cada um tem as pessoas da demanda potencial por EJA que moram nele, segundo o Censo 2022. Nesta janela de 10 km de lado, são <strong data-q="a.pessoas|n">—</strong> pessoas, em <span data-q="a.hexagonos|n">—</span> hexágonos.</p>
+                                        <ul class="amostras">
+                                                <li><span class="amostra" style="background:#e3d3dc"></span> até 5 pessoas</li>
+                                                <li><span class="amostra" style="background:#b58aa3"></span> 5 a 15</li>
+                                                <li><span class="amostra" style="background:#7d4f6c"></span> 15 a 40</li>
+                                                <li><span class="amostra" style="background:#45243a"></span> mais de 40</li>
+                                        </ul>
+                                </li>
+                                <li class="rolagem-passo" id="passo-2" data-quadro="2">
+                                        <p class="passo-cena">Abaetetuba (PA)</p>
+                                        <h3>2. As ruas do mapa aberto</h3>
+                                        <p>A base é o OpenStreetMap, o mapa de ruas feito por voluntários e aberto a todos. Na janela, ele tem <strong data-q="a.km_osm|n">—</strong> km de ruas, estradas e caminhos. Quase todos estão na cidade: nas ilhas, as casas ficam à beira dos rios, e não de ruas.</p>
+                                </li>
+                                <li class="rolagem-passo" id="passo-3" data-quadro="3">
+                                        <p class="passo-cena" data-q="a2.lugar|t">—</p>
+                                        <h3>3. As ruas que faltam no mapa</h3>
+                                        <p>O mapa aberto não tem todas as ruas, sobretudo no campo. O estudo acrescenta as vias que a Microsoft e a TomTom identificaram em imagens de satélite e que não estão nele. Num quadrado de 8 km em <span data-q="a2.lugar|t">—</span>, o OpenStreetMap tem <strong data-q="a2.km_osm|n">—</strong> km de vias; a Microsoft acrescenta <strong data-q="a2.km_microsoft|n">—</strong> km. Em Abaetetuba, as duas fontes quase nada acrescentam.</p>
+                                        <ul class="amostras">
+                                                <li><span class="amostra amostra-linha" style="background:#4a4540"></span> OpenStreetMap</li>
+                                                <li><span class="amostra amostra-linha" style="background:#9d4333"></span> acrescentadas da Microsoft</li>
+                                                <li><span class="amostra amostra-linha" style="background:#3c6e8f"></span> acrescentadas da TomTom</li>
+                                        </ul>
+                                </li>
+                                <li class="rolagem-passo" id="passo-4" data-quadro="4">
+                                        <p class="passo-cena">Abaetetuba (PA)</p>
+                                        <h3>4. Fora da rua, o terreno</h3>
+                                        <p>De casa até a rua, anda-se pelo terreno, e a velocidade depende do que há no chão, visto nas imagens de satélite do MapBiomas. Na rua, 3,6 km/h. Fora dela, menos: na mata, cerca de 1,2 km/h. Nesta janela, <strong data-q="a.p_floresta|pct">—</strong> da terra é floresta.</p>
+                                        <ul class="amostras">
+                                                <li><span class="amostra" style="background:#3f5f45"></span> floresta: 1,2 km/h</li>
+                                                <li><span class="amostra" style="background:#7d9e8c"></span> área úmida e mangue: 1,4 km/h</li>
+                                                <li><span class="amostra" style="background:#c9b56a"></span> lavoura: 1,8 km/h</li>
+                                                <li><span class="amostra" style="background:#ddcf94"></span> mosaico de usos: 2,3 km/h</li>
+                                                <li><span class="amostra" style="background:#ece3b8"></span> campo e pasto: 3,0 a 3,5 km/h</li>
+                                                <li><span class="amostra" style="background:#8a857c"></span> área urbana: 3,6 km/h</li>
+                                        </ul>
+                                </li>
+                                <li class="rolagem-passo" id="passo-5" data-quadro="5">
+                                        <p class="passo-cena">Abaetetuba (PA)</p>
+                                        <h3>5. O relevo</h3>
+                                        <p>Subir custa mais que descer. Numa subida de 10%, anda-se cerca de 30% mais devagar que no plano; numa descida suave, um pouco mais depressa. O estudo usa o relevo do FABDEM, um modelo de terreno sem árvores nem prédios.</p>
+                                        <p>Aqui, o terreno é quase plano: metade da janela está a até <strong data-q="a.alt_mediana|n">—</strong> m de altitude, e quase toda abaixo de <span data-q="a.alt_p95|n">—</span> m. Mais escuro, mais alto.</p>
+                                </li>
+                                <li class="rolagem-passo" id="passo-6" data-quadro="6">
+                                        <p class="passo-cena">Abaetetuba (PA)</p>
+                                        <h3>6. Quem fica longe da rua</h3>
+                                        <p>Com as ruas e o terreno, cada hexágono ganha um tempo a pé até a escola com EJA mais próxima. Mas há quem não tenha via nenhuma por perto. Nesta janela, <strong data-q="a.p_rua|pct">—</strong> da demanda tem rua a até 100 m; <strong data-q="a.p_sem_via|pct">—</strong> não tem via a até 1,6 km do mesmo lado da água. É para essas pessoas que entra o rio.</p>
+                                        <ul class="amostras">
+                                                <li><span class="amostra" style="background:#536857"></span> rua a até 100 m</li>
+                                                <li><span class="amostra" style="background:#e0b44f"></span> anda-se pelo terreno até a via</li>
+                                                <li><span class="amostra" style="background:#3c6e8f"></span> nenhuma via a até 1,6 km</li>
+                                        </ul>
+                                </li>
+                                <li class="rolagem-passo" id="passo-7" data-quadro="7">
+                                        <p class="passo-cena">Abaetetuba (PA)</p>
+                                        <h3>7. Os rios navegáveis e a água larga</h3>
+                                        <p>Nem todo curso d'água leva barco. Um rio do OpenStreetMap conta como navegável quando o satélite vê água ao lado dele em pelo menos metade do percurso; os igarapés estreitos, cobertos pela mata, ficam de fora. Rios largos e baías, mapeados como área de água, entram inteiros. Na janela, <strong data-q="a.km_rios|n">—</strong> km de rios navegáveis.</p>
+                                        <ul class="amostras">
+                                                <li><span class="amostra amostra-linha" style="background:#3c6e8f"></span> rio navegável</li>
+                                                <li><span class="amostra" style="background:#a9c8dc"></span> água larga</li>
+                                        </ul>
+                                </li>
+                                <li class="rolagem-passo" id="passo-8" data-quadro="8">
+                                        <p class="passo-cena">Abaetetuba (PA)</p>
+                                        <h3>8. A rede de barco</h3>
+                                        <p>Os rios viram uma fila de pontos, um a cada 100 m, e a água larga vira uma grade de pontos. O barco vai de ponto em ponto: a distância é a do caminho pela água, com as curvas do rio, e não a linha reta. Nesta janela, <span data-q="a.nos|n">—</span> pontos.</p>
+                                </li>
+                                <li class="rolagem-passo" id="passo-9" data-quadro="9">
+                                        <p class="passo-cena">Abaetetuba (PA)</p>
+                                        <h3>9. Os portos</h3>
+                                        <p>Porto, aqui, é um ponto da rede de barco junto à terra firme (a até cerca de 250 m), de onde se chega a pé, em até 30 minutos, a uma escola com EJA. Não é preciso que haja um cais: basta que o barco possa encostar. As <span data-q="a.escolas_eja|n">—</span> escolas com EJA da cidade fazem de <strong data-q="a.portos|n">—</strong> pontos da margem portos.</p>
+                                        <ul class="amostras">
+                                                <li><span class="amostra" style="background:#fff;border:2px solid #3c6e8f;transform:rotate(45deg)"></span> porto</li>
+                                                <li><span class="amostra amostra-ponto" style="background:#9d4333"></span> escola com EJA</li>
+                                        </ul>
+                                </li>
+                                <li class="rolagem-passo" id="passo-10" data-quadro="10">
+                                        <p class="passo-cena">Abaetetuba (PA)</p>
+                                        <h3>10. Da casa à escola</h3>
+                                        <p>Uma casa nas ilhas, na comunidade de Maracapucu-Miri: pela rede de barco, são <strong data-q="a.km_barco|dec1">—</strong> km até o porto. O barco encosta na margem da cidade, a <span data-q="a.m_margem|n">—</span> m do ponto da rede, e dali, a pé pelas ruas, são <strong data-q="a.km_pe|dec1">—</strong> km e <strong data-q="a.min_pe|n">—</strong> minutos até a escola com EJA.</p>
+                                        <ul class="amostras">
+                                                <li><span class="amostra amostra-linha" style="background:#3c6e8f"></span> de barco</li>
+                                                <li><span class="amostra amostra-linha" style="background:#9d4333"></span> a pé</li>
+                                        </ul>
+                                </li>
+                                <li class="rolagem-passo" id="passo-11" data-quadro="11">
+                                        <p class="passo-cena">Abaetetuba (PA)</p>
+                                        <h3>11. A distância de cada casa até o porto</h3>
+                                        <p>O mesmo cálculo, para cada hexágono longe de estrada, perto de rio e sem escola com EJA a pé. Nesta janela, são <strong data-q="a.fluvial|n">—</strong> pessoas; metade delas está a até <strong data-q="a.km_mediano|dec1">—</strong> km de barco do porto.</p>
+                                        <ul class="amostras">
+                                                <li><span class="amostra" style="background:#f0d685"></span> até 5 km</li>
+                                                <li><span class="amostra" style="background:#f0a868"></span> 5 a 10 km</li>
+                                                <li><span class="amostra" style="background:#da6f4a"></span> 10 a 20 km</li>
+                                                <li><span class="amostra" style="background:#9d4333"></span> 20 a 40 km</li>
+                                                <li><span class="amostra" style="background:#4a1f18"></span> mais de 40 km</li>
+                                        </ul>
+                                </li>
+                                <li class="rolagem-passo" id="passo-12" data-quadro="12">
+                                        <p class="passo-cena">Rio Madeira (RO)</p>
+                                        <h3>12. O que barra o barco</h3>
+                                        <p>Barragem corta a rede: o barco não passa por ela. No rio Madeira, as usinas de Jirau e de Santo Antônio cortam o rio. No Brasil, a rede tem <strong data-q="r.n_barragens|n">—</strong> barragens e usinas que a cortam.</p>
+                                        <p>Cachoeiras e corredeiras (<span data-q="r.n_naturais|n">—</span> no Brasil) não cortam a rede no resultado principal: nem sempre impedem a passagem. Elas entram num teste à parte, que mostra quanto o resultado mudaria se cortassem.</p>
+                                        <ul class="amostras">
+                                                <li><span class="amostra" style="background:#c0392b"></span> usina; o X marca onde a rede é cortada</li>
+                                                <li><span class="amostra" style="background:#e0a040"></span> cachoeira ou corredeira</li>
+                                        </ul>
+                                </li>
+                                <li class="rolagem-passo" id="passo-13" data-quadro="13">
+                                        <p class="passo-cena">O Marajó e Belém (PA)</p>
+                                        <h3>13. Linhas de barco e balsas</h3>
+                                        <p>As linhas regulares de barco registradas pela Agência Nacional de Transportes Aquaviários (ANTAQ) e as balsas do OpenStreetMap entram na rede, mesmo onde atravessam baías largas. Em volta do Marajó, são <span data-q="c.ANTAQ, VEN 2022|n">—</span> trechos de linhas registradas e <span data-q="c.OSM, balsa|n">—</span> de balsas.</p>
+                                        <ul class="amostras">
+                                                <li><span class="amostra amostra-linha" style="background:#c0392b"></span> linha regular registrada (ANTAQ)</li>
+                                                <li><span class="amostra amostra-linha" style="background:#e0a040"></span> barco ou balsa (OpenStreetMap)</li>
+                                        </ul>
+                                </li>
+                                <li class="rolagem-passo" id="passo-14" data-quadro="14">
+                                        <p class="passo-cena">A correnteza</p>
+                                        <h3>14. A ida e a volta não levam o mesmo tempo</h3>
+                                        <p>Rio abaixo, a correnteza soma à velocidade do barco; rio acima, subtrai. Na Amazônia Legal, <strong data-q="t.p_desce|pct">—</strong> dos quilômetros até o porto são rio abaixo, e <strong data-q="t.p_sobe|pct">—</strong>, rio acima.</p>
+                                        <p>Na cheia, metade das pessoas leva até <strong data-q="t.lancha_ida|n">—</strong> minutos de lancha escolar até o porto, e até <strong data-q="t.rabeta_ida|n">—</strong> minutos de canoa com motor de rabeta. Para um em cada dez, a volta de rabeta passa de <strong data-q="t.rabeta_volta_p90|horas">—</strong>.</p>
+                                </li>
+                                <li class="rolagem-passo" id="passo-15" data-quadro="15">
+                                        <p class="passo-cena" data-q="e.municipio|t">—</p>
+                                        <h3>15. A seca</h3>
+                                        <p>No mês mais seco, parte dos rios seca. O estudo olhou cada trecho de rio no mês mais seco de 2025, com o radar do satélite Sentinel-1, que enxerga através das nuvens. Aqui, trechos do rio secam (em vermelho) e <strong data-q="e.isolada|n">—</strong> pessoas ficam sem rio navegável a até 1 km (pontos pretos).</p>
+                                        <p>No Brasil, ficariam assim entre <strong data-q="s.min|n">—</strong> e <strong data-q="s.max|n">—</strong> pessoas. O número depende dos rios com menos de 60 m de largura, que o radar não mede: o menor supõe que eles continuam navegáveis; o maior, que todos secam.</p>
+                                        <ul class="amostras">
+                                                <li><span class="amostra amostra-linha" style="background:#3c6e8f"></span> rio que continua navegável</li>
+                                                <li><span class="amostra amostra-linha" style="background:#c0392b"></span> trecho que seca</li>
+                                                <li><span class="amostra amostra-ponto" style="background:#1e1e1e"></span> casa sem rio navegável na seca</li>
+                                        </ul>
+                                </li>
+                        </ol>
+                </div>
+        </section>
+
+        <section class="capitulo" aria-labelledby="t-r2">
                 <div class="largura capitulo-grade">
                         <div class="capitulo-texto">
                                 <p class="sobretitulo">Onde estão</p>
@@ -326,12 +493,13 @@
                         </figure>
                 </div>
                 <div class="largura bloco-mapa">
-                        <h3 class="figura-titulo">No mapa: a parte da demanda de cada município nessa situação</h3>
+                        <h3 class="figura-titulo">No mapa: a parte da demanda de cada município nessa situação, com os rios navegáveis, as linhas de barco e as barreiras</h3>
+                        <p class="nota">Use o botão de camadas, no canto do mapa, para ligar e desligar os rios, as linhas de barco, as barragens e as cachoeiras.</p>
                         <div id="mapa-rios"></div>
                 </div>
         </section>
 
-        <section class="capitulo" aria-labelledby="t-r3">
+        <section class="capitulo capitulo-alt" aria-labelledby="t-r3">
                 <div class="largura capitulo-grade">
                         <div class="capitulo-texto">
                                 <p class="sobretitulo">A distância pela água</p>
@@ -348,6 +516,64 @@
                                 <figcaption class="figura-titulo figura-titulo-depois">Em cada estado, metade das pessoas está a até esta distância do porto, pelo rio (2025)</figcaption>
                                 <div id="g-rios-km" class="grafico"></div>
                         </figure>
+                </div>
+        </section>
+
+        <section class="capitulo" aria-labelledby="t-rt">
+                <div class="largura capitulo-grade">
+                        <div class="capitulo-texto">
+                                <p class="sobretitulo">O tempo de barco</p>
+                                <h2 id="t-rt">De rabeta, metade leva até <span data-n="r_rabeta_ida">—</span> minutos para chegar ao porto</h2>
+                                <p>A distância pelo rio vira tempo com três barcos de referência: a canoa com motor de rabeta, a mais comum nos rios da Amazônia (9 km/h); o barco das ligações hidroviárias do IBGE (20 km/h); e a lancha escolar do programa Caminho da Escola (27 km/h).</p>
+                                <p>A correnteza entra pelo sentido de cada trecho: rio abaixo, ela soma à velocidade do barco; rio acima, subtrai. Por isso a ida e a volta não levam o mesmo tempo. Os tempos são os da cheia, sem a espera pelo barco nem a caminhada do porto até a escola.</p>
+                        </div>
+                        <figure class="capitulo-figura">
+                                <div class="cartoes cartoes-3">
+                                        <div class="cartao-numero"><span class="rotulo">Lancha escolar</span><span class="valor" data-n="r_lancha_ida">—</span><span class="apoio">até o porto, para metade das pessoas</span></div>
+                                        <div class="cartao-numero"><span class="rotulo">Canoa com rabeta</span><span class="valor" data-n="r_rabeta_ida_min">—</span><span class="apoio">até o porto, para metade das pessoas</span></div>
+                                        <div class="cartao-numero"><span class="rotulo">Para um em cada dez</span><span class="valor" data-n="r_rabeta_volta_p90">—</span><span class="apoio">ou mais na volta de rabeta</span></div>
+                                </div>
+                                <figcaption class="figura-titulo figura-titulo-depois">De canoa com rabeta, na cheia: em cada estado, metade das pessoas chega ao porto em até este tempo (2025)</figcaption>
+                                <div id="g-rios-tempo" class="grafico"></div>
+                        </figure>
+                </div>
+        </section>
+
+        <section class="capitulo capitulo-alt" aria-labelledby="t-rs">
+                <div class="largura capitulo-grade">
+                        <div class="capitulo-texto">
+                                <p class="sobretitulo">A seca</p>
+                                <h2 id="t-rs">No mês mais seco, entre <span data-n="r_seca_min">—</span> e <span data-n="r_seca_max">—</span> pessoas ficam sem rio navegável</h2>
+                                <p>O estudo olhou cada trecho de rio no mês mais seco de 2025, com o radar do satélite Sentinel-1, e cortou da rede de barco os trechos que secaram. Quem fica sem rio navegável a até 1 km perde, naquele mês, o caminho de barco até a escola.</p>
+                                <p>O número vem em duas pontas, porque o radar não mede os rios com menos de 60 m de largura. A menor supõe que esses rios estreitos continuam navegáveis; a maior, que todos secam. A verdade está entre as duas.</p>
+                        </div>
+                        <figure class="capitulo-figura">
+                                <figcaption class="figura-titulo">Pessoas que ficam sem rio navegável no mês mais seco, por estado, 2025 (da menor à maior estimativa)</figcaption>
+                                <div id="g-rios-seca" class="grafico"></div>
+                        </figure>
+                </div>
+        </section>
+
+        <section class="capitulo" aria-labelledby="t-rp">
+                <div class="largura capitulo-grade">
+                        <div class="capitulo-texto">
+                                <p class="sobretitulo">O barco de verdade</p>
+                                <h2 id="t-rp"><span data-n="r_prova_pct">—</span> moram onde há registro de que se anda de barco</h2>
+                                <p>Rio perto não quer dizer barco. Por isso o site só fala em acesso de barco onde três fontes independentes registram o uso:</p>
+                                <ul class="pedidos">
+                                        <li><strong>O Censo 2022:</strong> trabalhadores que vão de barco para o trabalho, na área onde a pessoa mora.</li>
+                                        <li><strong>O transporte escolar pelo rio:</strong> o complemento aquaviário do Programa Nacional de Apoio ao Transporte do Escolar (Pnate), pago ao município que leva alunos de barco.</li>
+                                        <li><strong>O Censo Escolar:</strong> alunos levados de barco pelo poder público até a escola.</li>
+                                </ul>
+                                <p>As três fontes quase sempre concordam: só <span data-n="r_prova_so_uma">—</span> pessoas têm registro em uma só delas.</p>
+                        </div>
+                        <div class="capitulo-figura">
+                                <div class="cartoes cartoes-3">
+                                        <div class="cartao-numero"><span class="rotulo">Censo 2022</span><span class="valor" data-n="r_prova_censo">—</span><span class="apoio">das pessoas longe de estrada e perto de rio</span></div>
+                                        <div class="cartao-numero"><span class="rotulo">Transporte escolar pelo rio</span><span class="valor" data-n="r_prova_pnate">—</span><span class="apoio">das pessoas longe de estrada e perto de rio</span></div>
+                                        <div class="cartao-numero"><span class="rotulo">Censo Escolar</span><span class="valor" data-n="r_prova_ce">—</span><span class="apoio">das pessoas longe de estrada e perto de rio</span></div>
+                                </div>
+                        </div>
                 </div>
         </section>
 
@@ -396,11 +622,11 @@
 
         <section class="capitulo" aria-labelledby="t-r7">
                 <div class="largura texto-estreito">
-                        <p class="sobretitulo">O que a distância pelo rio não diz</p>
-                        <h2 id="t-r7">Quilômetros não são horas</h2>
+                        <p class="sobretitulo">O que o mapa do rio não diz</p>
+                        <h2 id="t-r7">Distância e tempo de barco não são tudo</h2>
                         <ul class="pedidos">
-                                <li><strong>O tempo da viagem.</strong> Depende do barco, da cheia e da seca, e de a viagem ser a favor ou contra a correnteza.</li>
-                                <li><strong>A existência do barco.</strong> O site não sabe se há barco, transporte escolar pelo rio ou linha regular no trecho.</li>
+                                <li><strong>O barco no horário da aula.</strong> O registro de uso diz que se anda de barco na área, não que há barco, transporte escolar ou linha regular na hora em que a turma de EJA funciona.</li>
+                                <li><strong>A espera e o custo.</strong> Os tempos de barco não contam a espera, o combustível nem a passagem.</li>
                                 <li><strong>A escola do outro lado.</strong> O porto é o ponto do rio mais próximo de uma escola com EJA; a turma pode não existir no horário em que o barco passa.</li>
                         </ul>
                         <p><a class="botao" href="#/buscar">Ache o seu município <span aria-hidden="true">→</span></a></p>
@@ -530,8 +756,8 @@
                         <p>O registro de uso de barco vem de três fontes: o Censo 2022, o transporte escolar pelo rio e o Censo Escolar. Só onde ele existe o site fala em <strong>acesso de barco</strong>.</p>
                 </div>
                 <figure class="largura metodo-figura">
-                        <img src="figuras/conceito_7.png" width="1100" height="860" loading="lazy" decoding="async" alt="Mapa de um trecho do rio Maratauira, em Abaetetuba, no Pará. Uma casa na comunidade de Maracapucu-Miri, a 70 metros do rio, está a 8,2 km do porto pelo rio. O porto é o ponto do rio a até 30 minutos a pé de uma escola com EJA; a escola com EJA mais próxima do porto está a 1,0 km em linha reta.">
-                        <figcaption class="nota">Da casa ao porto, 8,2 km pelo rio; do porto à escola com EJA, 1,0 km em linha reta (Abaetetuba, no Pará).</figcaption>
+                        <img src="figuras/conceito_7.png" width="1100" height="860" loading="lazy" decoding="async" alt="Mapa de um trecho do rio Maratauira, em Abaetetuba, no Pará. Uma casa na comunidade de Maracapucu-Miri, a 70 metros do rio, está a 8,2 km do porto pelo rio. O porto é o ponto do rio a até 30 minutos a pé de uma escola com EJA; do porto, o barco encosta na margem, e dali são 1,9 km e 21 minutos a pé pelas ruas até a escola com EJA.">
+                        <figcaption class="nota">Da casa ao porto, 8,2 km pelo rio; do porto à escola com EJA, 1,9 km e 21 minutos a pé pelas ruas (Abaetetuba, no Pará).</figcaption>
                 </figure>
         </section>
 

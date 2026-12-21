@@ -2270,3 +2270,148 @@ h1[tabindex="-1"]:focus-visible {
 .mapa-balao a.botao:hover {
         color: #ffffff;
 }
+
+/* =============================================================================
+   O passo a passo que rola (página dos rios, "Como medimos"): o quadro fica
+   preso na tela e troca quando o passo seguinte chega ao meio dela. No
+   celular, o quadro fica no alto, com até metade da tela, e os passos rolam
+   embaixo dele; na tela larga, o quadro fica à direita e os passos à esquerda.
+   ============================================================================= */
+.rolagem-grade {
+        position: relative;
+}
+.rolagem-figura {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        padding: 0.5rem 0;
+        background: var(--fundo-local, #fff);
+}
+.rolagem-quadro {
+        position: relative;
+        width: min(100%, 50vh);
+        aspect-ratio: 1 / 1;
+        margin: 0 auto;
+        border: 1px solid var(--linha);
+        border-radius: 10px;
+        overflow: hidden;
+        background: #fff;
+}
+.rolagem-quadro img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        transition: opacity 0.45s ease;
+}
+.rolagem-quadro img.ativo {
+        opacity: 1;
+}
+.rolagem-contador {
+        position: absolute;
+        right: 0.5rem;
+        bottom: 0.5rem;
+        padding: 0.1rem 0.5rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.9);
+        font-size: 0.8125rem;
+        color: var(--texto2);
+}
+.rolagem-passos {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+}
+.rolagem-passo {
+        min-height: 55vh;
+        padding: 1.5rem 0 2rem;
+        opacity: 0.35;
+        transition: opacity 0.3s ease;
+}
+.rolagem-passo.ativo {
+        opacity: 1;
+}
+.rolagem-passo:last-child {
+        min-height: 40vh;
+}
+.rolagem-passo .passo-cena {
+        margin: 0 0 0.25rem;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--azul);
+}
+.rolagem-passo h3 {
+        margin: 0 0 0.6rem;
+        font-size: 1.3rem;
+        line-height: 1.2;
+}
+.rolagem-passo p {
+        margin: 0 0 0.75rem;
+}
+.amostras {
+        list-style: none;
+        margin: 0.75rem 0 0;
+        padding: 0;
+        display: grid;
+        gap: 0.35rem;
+        font-size: 0.9375rem;
+}
+.amostras li {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+}
+.amostra {
+        flex: none;
+        width: 1.1rem;
+        height: 1.1rem;
+        border-radius: 3px;
+        border: 1px solid rgba(0, 0, 0, 0.15);
+}
+.amostra-linha {
+        height: 0.3rem;
+        border: 0;
+        border-radius: 2px;
+}
+.amostra-ponto {
+        border-radius: 50%;
+}
+@media (min-width: 900px) {
+        .rolagem-grade {
+                display: grid;
+                grid-template-columns: 5fr 6fr;
+                gap: 4rem;
+                align-items: start;
+        }
+        .rolagem-figura {
+                order: 2;
+                top: 1.5rem;
+                padding: 0;
+                background: transparent;
+        }
+        .rolagem-quadro {
+                width: min(100%, calc(100vh - 3rem));
+        }
+        .rolagem-passos {
+                order: 1;
+        }
+        .rolagem-passo {
+                min-height: 80vh;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+        }
+        .rolagem-passo:first-child {
+                min-height: 60vh;
+                justify-content: flex-start;
+        }
+}
+@media (prefers-reduced-motion: reduce) {
+        .rolagem-quadro img,
+        .rolagem-passo {
+                transition: none;
+        }
+}

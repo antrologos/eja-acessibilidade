@@ -15,6 +15,13 @@
        somada nos municípios (a proporção do Brasil tem poucas casas);
      - beira de rio com estrada: tabela diag.ribeirinhos, linha do Brasil.
    O exemplo é Breves (PA, código 1501808).
+
+   O passo a passo "Como medimos" (seção .rolagem): os quadros em PNG feitos
+   pelo 2_Scripts/site_quadros/quadros_rios.R, que também grava os números da
+   janela de cada quadro em dados/quadros_rios.js (EJA.quadrosRios); os
+   números do Brasil (barragens, cachoeiras, correnteza, seca) vêm de
+   dados/rios.js (EJA.rios, seção 5c do 10). Cada número do texto tem o
+   atributo data-q="caminho|formato".
    ============================================================================= */
 (function () {
         "use strict";
@@ -202,6 +209,13 @@
         }
         // O mapa dos municípios pela parte da demanda nessa situação
         function mapaMunicipios() {
+                // As camadas dos rios entram quando o mapa e os dados ficam prontos
+                var espera = setInterval(function () {
+                        if (mapaMun && mapaMun.pronto && EJA.rios) {
+                                clearInterval(espera);
+                                camadasRios(mapaMun.map);
+                        }
+                }, 300);
                 function valor(i) {
                         return EJA.v(i, "dec_fluvial");
                 }
@@ -235,7 +249,314 @@
                         }
                 });
         }
+        // 4. O passo a passo que rola ----------------------------------------------
+        // Uma tabela de dados/rios.js vem em colunas; as linhas são objetos
+        function linhas(t) {
+                var chaves = Object.keys(t);
+                return t[chaves[0]].map(function (_, i) {
+                        var l = {};
+                        chaves.forEach(function (k) {
+                                l[k] = t[k][i];
+                        });
+                        return l;
+                });
+        }
+        function horas(m) {
+                var h = Math.floor(m / 60);
+                var r = Math.round(m - 60 * h);
+                return h + (h === 1 ? " hora" : " horas") + (r > 0 ? " e " + r + " minutos" : "");
+        }
+        // O tempo curto, para cartões e gráficos: "89 min"; "9 h 41 min"
+        function tempoCurto(m) {
+                if (m < 120) {
+                        return fmt.min(m);
+                }
+                var h = Math.floor(m / 60);
+                var r = Math.round(m - 60 * h);
+                return h + " h" + (r > 0 ? " " + r + " min" : "");
+        }
+        // Os números do texto: os da janela de cada quadro e os do Brasil
+        function numerosPassos(raiz) {
+                var q = EJA.quadrosRios;
+                var R = EJA.rios;
+                var v = {a: q.a, a2: q.a2, c: q.c,
+                         e: {isolada: q.e.isolada, municipio: q.e.municipios[0]},
+                         r: {}, t: {}, s: {}};
+                if (R) {
+                        v.r.n_barragens = R.barreiras.classe.filter(function (c) {
+                                return c === "barreira";
+                        }).length;
+                        v.r.n_naturais = R.barreiras.classe.filter(function (c) {
+                                return c === "natural";
+                        }).length;
+                        var tp = linhas(R.tempo).filter(function (l) {
+                                return l.nivel === "Amazônia Legal" && l.estacao === "cheia";
+                        });
+                        var la = tp.filter(function (l) {
+                                return l.barco === "lancha_escolar";
+                        })[0];
+                        var ra = tp.filter(function (l) {
+                                return l.barco === "rabeta";
+                        })[0];
+                        v.t = {p_desce: la.p_km_desce, p_sobe: la.p_km_sobe,
+                               lancha_ida: la.ida_mediana, rabeta_ida: ra.ida_mediana,
+                               rabeta_volta_p90: ra.volta_p90};
+                        var sb = linhas(R.seca).filter(function (l) {
+                                return l.uf === "Brasil";
+                        });
+                        v.s = {min: Math.min.apply(null, sb.map(function (l) {
+                                       return l.isolada_seca;
+                               })),
+                               max: Math.max.apply(null, sb.map(function (l) {
+                                       return l.isolada_seca;
+                               }))};
+                }
+                raiz.querySelectorAll("[data-q]").forEach(function (no) {
+                        var p = no.getAttribute("data-q").split("|");
+                        var c = p[0].split(".");
+                        var x = v[c[0]] ? v[c[0]][c.slice(1).join(".")] : undefined;
+                        if (x === undefined || x === null) {
+                                return;
+                        }
+                        no.textContent = p[1] === "n" ? fmt.n(x) :
+                                p[1] === "pct" ? fmt.pct(x, 0) :
+                                p[1] === "dec1" ? fmt.dec(x, 1) :
+                                p[1] === "horas" ? horas(x) : String(x);
+                });
+        }
+        // O quadro que vale é o do passo que cruza a linha de leitura: o meio
+        // da tela larga, ou três quartos da tela no celular, onde o quadro
+        // ocupa o alto
+        function ligarRolagem() {
+                var sec = pagina.querySelector(".rolagem");
+                var imgs = sec.querySelectorAll(".rolagem-quadro img");
+                var passos = sec.querySelectorAll(".rolagem-passo");
+                var contador = EJA.$("rolagem-contador");
+                function ativar(k) {
+                        imgs.forEach(function (im) {
+                                im.classList.toggle("ativo", im.getAttribute("data-quadro") === k);
+                        });
+                        passos.forEach(function (p) {
+                                p.classList.toggle("ativo", p.getAttribute("data-quadro") === k);
+                        });
+                        contador.textContent = k + " de " + passos.length;
+                }
+                // As imagens só baixam quando a seção chega perto da tela
+                EJA.aoEntrar(sec, function () {
+                        imgs.forEach(function (im) {
+                                if (im.getAttribute("data-src")) {
+                                        im.src = im.getAttribute("data-src");
+                                        im.removeAttribute("data-src");
+                                }
+                        });
+                });
+                var largo = window.matchMedia("(min-width: 900px)");
+                var obs = null;
+                function observar() {
+                        if (obs) {
+                                obs.disconnect();
+                        }
+                        obs = new IntersectionObserver(function (es) {
+                                es.forEach(function (e) {
+                                        if (e.isIntersecting) {
+                                                ativar(e.target.getAttribute("data-quadro"));
+                                        }
+                                });
+                        }, {rootMargin: largo.matches ? "-50% 0px -49% 0px" : "-74% 0px -25% 0px"});
+                        passos.forEach(function (p) {
+                                obs.observe(p);
+                        });
+                }
+                observar();
+                if (largo.addEventListener) {
+                        largo.addEventListener("change", observar);
+                }
+                EJA.carregar("dados/quadros_rios.js", function () {
+                        numerosPassos(sec);
+                        EJA.carregar("dados/rios.js", function () {
+                                numerosPassos(sec);
+                                numerosRios();
+                                grafTempo();
+                                grafSeca();
+                        }, function () {});
+                }, function () {});
+        }
+
+        // 5. Os resultados do módulo do acesso fluvial (dados/rios.js) ---------------
+        // O tempo de barco, a seca e o registro de uso de barco, em 2025
+        function numerosRios() {
+                var R = EJA.rios;
+                var tp = linhas(R.tempo);
+                function tempo(recorte, barco) {
+                        return tp.filter(function (l) {
+                                return l.recorte === recorte && l.barco === barco && l.estacao === "cheia";
+                        })[0];
+                }
+                var la = tempo("Amazônia Legal", "lancha_escolar");
+                var ra = tempo("Amazônia Legal", "rabeta");
+                var sb = linhas(R.seca).filter(function (l) {
+                        return l.uf === "Brasil";
+                });
+                var pb = linhas(R.prova).filter(function (l) {
+                        return l.uf === "Brasil";
+                })[0];
+                EJA.preencher(pagina, {
+                        r_rabeta_ida: fmt.n(ra.ida_mediana),
+                        r_rabeta_ida_min: fmt.min(ra.ida_mediana),
+                        r_lancha_ida: fmt.min(la.ida_mediana),
+                        r_rabeta_volta_p90: tempoCurto(ra.volta_p90),
+                        r_seca_min: fmt.n(Math.min.apply(null, sb.map(function (l) {
+                                return l.isolada_seca;
+                        }))),
+                        r_seca_max: fmt.n(Math.max.apply(null, sb.map(function (l) {
+                                return l.isolada_seca;
+                        }))),
+                        r_prova_pct: fmt.pct(pb.prova / pb.demanda, 0),
+                        r_prova_so_uma: fmt.n(pb.so_censo + pb.so_pnate + pb.so_ce),
+                        r_prova_censo: fmt.pct(pb.censo / pb.demanda, 0),
+                        r_prova_pnate: fmt.pct(pb.pnate / pb.demanda, 0),
+                        r_prova_ce: fmt.pct(pb.ce / pb.demanda, 0)
+                });
+        }
+        // O tempo de rabeta até o porto, por estado (mil pessoas ou mais)
+        function grafTempo() {
+                var alvo = EJA.limpar(EJA.$("g-rios-tempo"));
+                if (!EJA.rios) {
+                        return;
+                }
+                var tp = linhas(EJA.rios.tempo).filter(function (l) {
+                        return l.nivel === "UF" && l.estacao === "cheia";
+                });
+                var ra = tp.filter(function (l) {
+                        return l.barco === "rabeta" && l.demanda >= 1000;
+                }).sort(function (a, b) {
+                        return b.demanda - a.demanda;
+                });
+                function lancha(uf) {
+                        return tp.filter(function (l) {
+                                return l.recorte === uf && l.barco === "lancha_escolar";
+                        })[0];
+                }
+                var caixa = el("div");
+                alvo.appendChild(caixa);
+                G.barras(caixa, ra.map(function (l) {
+                        return {nome: EJA.nomeUf(l.recorte) + " · " + fmt.curto(l.demanda) + " pessoas",
+                                valor: l.ida_mediana, texto: tempoCurto(l.ida_mediana), cor: AZUL,
+                                apoio: [{valor: tempoCurto(lancha(l.recorte).ida_mediana), rotulo: "de lancha escolar"},
+                                        {valor: tempoCurto(l.volta_p90), rotulo: "ou mais na volta de rabeta, para um em cada dez"}]};
+                }), {unidade: "de canoa com rabeta até o porto (metade chega em até este tempo)",
+                     rotulo: "Tempo de rabeta até o porto, por estado"});
+                alvo.appendChild(el("p", {classe: "nota",
+                        texto: "Estados com mil pessoas ou mais longe de estrada e perto de rio e com porto alcançável. Cheia de 2025, com a correnteza; sem a espera pelo barco."}));
+                alvo.appendChild(G.tabela("Tempo de barco até o porto, por estado, cheia de " + A,
+                        ["Estado", "Pessoas", "Rabeta, ida", "Rabeta, volta", "Lancha escolar, ida", "Rabeta, volta (um em cada dez)"],
+                        ra.map(function (l) {
+                                var lc = lancha(l.recorte);
+                                return [EJA.nomeUf(l.recorte), fmt.n(l.demanda), tempoCurto(l.ida_mediana),
+                                        tempoCurto(l.volta_mediana), tempoCurto(lc.ida_mediana), tempoCurto(l.volta_p90)];
+                        })));
+        }
+        // A seca, por estado: as duas estimativas (rios estreitos mantidos ou
+        // cortados); a barra vai até a maior
+        function grafSeca() {
+                var alvo = EJA.limpar(EJA.$("g-rios-seca"));
+                if (!EJA.rios) {
+                        return;
+                }
+                var sc = linhas(EJA.rios.seca);
+                var porUf = {};
+                sc.forEach(function (l) {
+                        if (l.uf.length !== 2) {
+                                return;
+                        }
+                        porUf[l.uf] = porUf[l.uf] || {uf: l.uf, dem: l.demanda_fluvial};
+                        porUf[l.uf][l.estreito] = l.isolada_seca;
+                });
+                var ls = Object.keys(porUf).map(function (k) {
+                        return porUf[k];
+                }).filter(function (l) {
+                        return l.cortado >= 100;
+                }).sort(function (a, b) {
+                        return b.cortado - a.cortado;
+                });
+                var caixa = el("div");
+                alvo.appendChild(caixa);
+                G.barras(caixa, ls.map(function (l) {
+                        return {nome: EJA.nomeUf(l.uf), valor: l.cortado,
+                                texto: fmt.n(l.mantido) + " a " + fmt.n(l.cortado), cor: AZUL,
+                                apoio: [{valor: fmt.pct(l.mantido / l.dem, 0) + " a " + fmt.pct(l.cortado / l.dem, 0),
+                                         rotulo: "das pessoas longe de estrada e perto de rio do estado"}]};
+                }), {rotulo: "Pessoas sem rio navegável no mês mais seco, por estado"});
+                alvo.appendChild(el("p", {classe: "nota",
+                        texto: "Estados com 100 pessoas ou mais na maior estimativa. A barra vai até a maior estimativa."}));
+                alvo.appendChild(G.tabela("Pessoas sem rio navegável no mês mais seco de " + A + ", por estado",
+                        ["Estado", "Longe de estrada e perto de rio", "Rios estreitos navegáveis", "Rios estreitos secos"],
+                        ls.map(function (l) {
+                                return [EJA.nomeUf(l.uf), fmt.n(l.dem), fmt.n(l.mantido), fmt.n(l.cortado)];
+                        })));
+        }
+        // As camadas do mapa dos municípios: os rios navegáveis, as linhas de
+        // barco, as barragens e as cachoeiras e corredeiras. Os traços vêm em
+        // graus × 10^4, cada ponto como diferença do anterior; os pontos das
+        // barreiras, em graus × 10^5
+        function camadasRios(map) {
+                var R = EJA.rios;
+                var tela = L.canvas({padding: 0.3});
+                function traco(g) {
+                        var r = [];
+                        var x = 0;
+                        var y = 0;
+                        for (var k = 0; k < g.length; k += 2) {
+                                x += g[k];
+                                y += g[k + 1];
+                                r.push([y / 1e4, x / 1e4]);
+                        }
+                        return r;
+                }
+                var rios = L.polyline(R.rios.g.map(traco), {renderer: tela, color: "#3c6e8f", weight: 1.1,
+                                                           opacity: 0.85, interactive: false});
+                function linhasDe(teste, cor) {
+                        return L.polyline(R.linhas.g.filter(function (_, i) {
+                                return teste(R.linhas.fonte[i]);
+                        }).map(traco), {renderer: tela, color: cor, weight: 2, opacity: 0.9, interactive: false});
+                }
+                var antaq = linhasDe(function (f) {
+                        return f.indexOf("ANTAQ") === 0;
+                }, "#c0392b");
+                var balsas = linhasDe(function (f) {
+                        return f.indexOf("ANTAQ") !== 0;
+                }, "#e0a040");
+                var barragens = L.layerGroup();
+                var naturais = L.layerGroup();
+                var B = R.barreiras;
+                B.classe.forEach(function (c, i) {
+                        var nat = c === "natural";
+                        var m = L.circleMarker([B.lat[i] / 1e5, B.lon[i] / 1e5], {
+                                renderer: tela, radius: nat ? 3 : 4.5, weight: 1, color: "#fff",
+                                fillColor: nat ? "#e0a040" : "#c0392b", fillOpacity: 1
+                        });
+                        var tipo = {usina: "Usina", barragem: "Barragem", cachoeira: "Cachoeira",
+                                    corredeira: "Corredeira"}[B.tipo[i]] || (nat ? "Cachoeira ou corredeira" : "Barragem");
+                        m.bindTooltip(tipo + (B.nome[i] ? ": " + B.nome[i] : "") +
+                                      (nat ? " (não corta a rede)" : " (corta a rede de barco)"));
+                        m.addTo(nat ? naturais : barragens);
+                });
+                rios.addTo(map);
+                antaq.addTo(map);
+                balsas.addTo(map);
+                barragens.addTo(map);
+                L.control.layers(null, {
+                        "Rios navegáveis": rios,
+                        "Linhas regulares de barco (ANTAQ)": antaq,
+                        "Barcos e balsas (OpenStreetMap)": balsas,
+                        "Barragens e usinas (cortam a rede)": barragens,
+                        "Cachoeiras e corredeiras": naturais
+                }, {position: "topright", collapsed: window.innerWidth < 900}).addTo(map);
+        }
+
         function desenhar() {
+                grafTempo();
+                grafSeca();
                 grafUf();
                 grafKm();
                 grafMun();
@@ -244,6 +565,7 @@
         function montar() {
                 numeros();
                 desenhar();
+                ligarRolagem();
                 pagina.querySelectorAll(".capitulo").forEach(function (sec) {
                         EJA.aoEntrar(sec);
                 });
